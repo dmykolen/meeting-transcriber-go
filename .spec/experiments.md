@@ -85,7 +85,10 @@ The current experiment set covers:
 - processor threads for the models: time and busy cores per stage
   (`exp/27_threads`);
 - a batch with the next recording transcribed while the last one is
-  summarised, on a sandbox copy of six recordings (`exp/28_overlap`).
+  summarised, on a sandbox copy of six recordings (`exp/28_overlap`);
+- why "When the Mac is free" never ran: the app's three idle readings every
+  30 s over a night, with processor and GPU time split by who used it
+  (`exp/29_idle`).
 
 The durable conclusions are in `.spec/decisions.md`; detailed outputs remain in
 `exp/out/`.
