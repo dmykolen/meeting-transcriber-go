@@ -80,6 +80,17 @@ func TestThreadsThisMachineDoesNotHaveLetTheAppChoose(t *testing.T) {
 	}
 }
 
+func TestASpeechModelThisBuildDoesNotHaveTranscribesWithWhisper(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "config.toml"),
+		[]byte("transcriber = \"vosk\"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if cfg, err := Load(dir); err != nil || cfg.Transcriber != "whisper" {
+		t.Fatalf("transcriber = %q, %v; want whisper", cfg.Transcriber, err)
+	}
+}
+
 // An older settings file never chose a language: it keeps the Ukrainian it had.
 func TestTheInterfaceStaysUkrainianForAnOlderSettingsFile(t *testing.T) {
 	dir := t.TempDir()

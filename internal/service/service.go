@@ -37,6 +37,7 @@ type Meetings struct {
 
 	aiMu     sync.Mutex
 	ai       AIState // downloads, sign-in and their problems
+	speech   State
 	fetching bool
 	noServer bool
 
@@ -641,6 +642,7 @@ func (m *Meetings) Redate(recording int64, when string) error {
 // Settings is the payload the settings screen reads and writes.
 type Settings struct {
 	Language    string `json:"language"`
+	Transcriber string `json:"transcriber"`
 	OpenAIKey   string `json:"openaiKey"`
 	OpenAIModel string `json:"openaiModel"`
 	Summarise   string `json:"summarise"`
@@ -688,6 +690,7 @@ func (m *Meetings) Settings() Settings {
 		Cores:         runtime.NumCPU(),
 		UILanguage:    m.config.UILanguage,
 		Language:      m.config.Language,
+		Transcriber:   m.config.Transcriber,
 		OpenAIKey:     m.config.OpenAIKey,
 		OpenAIModel:   m.config.OpenAIModel,
 		Summarise:     string(m.config.Summarise),
@@ -726,6 +729,10 @@ func (m *Meetings) SaveSettings(s Settings) error {
 	if s.Threads < 0 || s.Threads > runtime.NumCPU() {
 		return fmt.Errorf("потоків процесора може бути від 1 до %d, а не %d", runtime.NumCPU(), s.Threads)
 	}
+	if !slices.Contains(home.Transcribers, s.Transcriber) {
+		return fmt.Errorf("невідома модель розпізнавання: %q", s.Transcriber)
+	}
+	defer m.Tune()
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	before := m.aiInputs()
@@ -735,7 +742,7 @@ func (m *Meetings) SaveSettings(s Settings) error {
 	m.config.UILanguage = s.UILanguage
 	m.lib.Schedule(s.Transcribe, s.TranscribeAt)
 	m.config.Threads = s.Threads
-	m.lib.Threads(s.Threads)
+	m.config.Transcriber = s.Transcriber
 	m.config.Language = s.Language
 	m.config.OpenAIKey = s.OpenAIKey
 	m.config.OpenAIModel = s.OpenAIModel

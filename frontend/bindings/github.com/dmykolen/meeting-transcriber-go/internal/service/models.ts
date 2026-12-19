@@ -381,6 +381,7 @@ export class Meeting {
  */
 export class Settings {
     "language": string;
+    "transcriber": string;
     "openaiKey": string;
     "openaiModel": string;
     "summarise": string;
@@ -461,6 +462,9 @@ export class Settings {
     constructor($$source: Partial<Settings> = {}) {
         if (!("language" in $$source)) {
             this["language"] = "";
+        }
+        if (!("transcriber" in $$source)) {
+            this["transcriber"] = "";
         }
         if (!("openaiKey" in $$source)) {
             this["openaiKey"] = "";

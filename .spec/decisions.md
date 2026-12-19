@@ -243,6 +243,15 @@ owner confirms by ear, kept in `exp/truth/`; it has not been started.
   (`exp/27_threads`): all 16 threads, the old setting, took 65 s and 131 s and
   kept 11 cores busy; 8 took 43 s and 90 s with 5.5. A change reaches the
   models without a restart: they are reopened with it before their next use.
+- The speech model (Whisper or Parakeet: "Speech model" in Settings,
+  `transcriber` in `config.toml`) and the meeting language reach the models the
+  same way (`Engine.Tune`). Parakeet is not in the first download: the first
+  switch to it downloads it behind the window (`Meetings.Tune`), the row shows
+  how far or why it failed, with Try again, and Whisper transcribes until it is
+  on disk. Chosen but still missing at startup (the app quit mid-download), it
+  is fetched by the first-run screen before the models open. Until 2026-12-19
+  the screen never received the choice, a click was dropped, and a changed
+  language reached transcription only after a restart.
 - Silence or a meeting with no words is a valid finished result.
 - A transcription result remains useful when diarization fails.
 - One failed job must not stop future jobs.

@@ -25,7 +25,7 @@ import (
 type Engine interface {
 	Run(heard, apart []float32) (engine.Result, error)
 	Solo(samples []float32, who string) (engine.Result, error)
-	Threads(n int)
+	Tune(o engine.Options)
 }
 
 // Me is the provisional label for the laptop owner.
@@ -245,9 +245,9 @@ func (l *Library) Use(e Engine) {
 	l.Wake()
 }
 
-func (l *Library) Threads(n int) {
+func (l *Library) Tune(o engine.Options) {
 	if e := l.ready(); e != nil {
-		e.Threads(n)
+		e.Tune(o)
 	}
 }
 

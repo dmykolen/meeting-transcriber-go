@@ -39,7 +39,7 @@ type Options struct {
 // Engine holds the loaded models for the life of the process.
 type Engine struct {
 	models string
-	want   atomic.Int64
+	want   atomic.Pointer[Options]
 
 	mu       sync.Mutex // native handles below are not reentrant
 	opts     Options
@@ -62,7 +62,7 @@ func Open(modelsDir string, opts Options) (*Engine, error) {
 		opts.Threads = Auto()
 	}
 	e := &Engine{models: modelsDir, opts: opts}
-	e.want.Store(int64(opts.Threads))
+	e.want.Store(&opts)
 
 	var err error
 	if opts.Transcriber == Parakeet {
@@ -85,31 +85,32 @@ func Open(modelsDir string, opts Options) (*Engine, error) {
 	return e, nil
 }
 
-func (e *Engine) Threads(n int) {
-	if n <= 0 {
-		n = Auto()
+func (e *Engine) Tune(o Options) {
+	if o.Threads <= 0 {
+		o.Threads = Auto()
 	}
-	e.want.Store(int64(n))
+	e.want.Store(&o)
 }
 
 func (e *Engine) retune() {
-	n := int(e.want.Load())
-	if n == e.opts.Threads {
+	asked := e.want.Load()
+	if *asked == e.opts {
 		return
 	}
-	next := e.opts
-	next.Threads = n
-	fresh, err := Open(e.models, next)
+	fresh, err := Open(e.models, *asked)
 	if err != nil {
-		slog.Warn("the models keep their threads", "threads", e.opts.Threads, "err", err)
-		e.want.Store(int64(e.opts.Threads))
+		slog.Warn("the models keep their options", "threads", e.opts.Threads,
+			"transcriber", e.opts.Transcriber, "language", e.opts.Language, "err", err)
+		kept := e.opts
+		e.want.CompareAndSwap(asked, &kept)
 		return
 	}
 	if err := errors.Join(e.asr.close(), e.speakers.close(), e.voices.close()); err != nil {
-		slog.Warn("the models with the old threads did not close cleanly", "err", err)
+		slog.Warn("the models with the old options did not close cleanly", "err", err)
 	}
-	e.opts, e.asr, e.speakers, e.voices = next, fresh.asr, fresh.speakers, fresh.voices
-	slog.Info("models reopened", "threads", n)
+	e.opts, e.asr, e.speakers, e.voices = *asked, fresh.asr, fresh.speakers, fresh.voices
+	slog.Info("models reopened", "threads", e.opts.Threads, "transcriber", e.opts.Transcriber,
+		"language", e.opts.Language)
 }
 
 // Transcribe returns timed text without speakers.

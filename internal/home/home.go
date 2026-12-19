@@ -197,9 +197,6 @@ func Load(dir string) (Config, error) {
 	if cfg.Language == "" {
 		cfg.Language = Defaults().Language
 	}
-	if cfg.Transcriber == "" {
-		cfg.Transcriber = Defaults().Transcriber
-	}
 	if cfg.Summarise == "" {
 		cfg.Summarise = Defaults().Summarise
 	}
@@ -219,6 +216,9 @@ func Load(dir string) (Config, error) {
 	if !slices.Contains(UILanguages, cfg.UILanguage) {
 		cfg.UILanguage = Defaults().UILanguage
 	}
+	if !slices.Contains(Transcribers, cfg.Transcriber) {
+		cfg.Transcriber = Defaults().Transcriber
+	}
 	if cfg.Threads < 0 || cfg.Threads > runtime.NumCPU() {
 		cfg.Threads = Defaults().Threads
 	}
@@ -227,6 +227,8 @@ func Load(dir string) (Config, error) {
 
 // UILanguages are the languages the interface is written in.
 var UILanguages = []string{"uk", "en"}
+
+var Transcribers = []string{"whisper", "parakeet"}
 
 // Save writes the config back to disk.
 func Save(dir string, cfg Config) error {

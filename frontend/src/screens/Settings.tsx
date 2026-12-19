@@ -35,6 +35,7 @@ import {
   type MCPState,
   type Person,
   type Settings as Values,
+  type SetupState,
   type Source,
   type UpdateState,
 } from "../api"
@@ -57,6 +58,7 @@ export default function Settings() {
   const [me, setMe] = useState("")
   const [mcp, setMcp] = useState<MCPState | null>(null)
   const [ai, setAI] = useState<AIState | null>(null)
+  const [speech, setSpeech] = useState<SetupState | null>(null)
   const [account, setAccount] = useState<CopilotAccount | null>(null)
   const [checking, setChecking] = useState(false)
   const saving = useRef(Promise.resolve())
@@ -64,10 +66,14 @@ export default function Settings() {
   // Downloads and the GitHub sign-in move on their own; the screen follows.
   useEffect(() => {
     let alive = true
-    const read = () =>
+    const read = () => {
       Meetings.AIStatus()
         .then((s) => alive && setAI(s as AIState))
         .catch(() => {})
+      Meetings.SpeechStatus()
+        .then((s) => alive && setSpeech(s as SetupState))
+        .catch(() => {})
+    }
     read()
     const timer = window.setInterval(read, 1500)
     return () => {
@@ -308,7 +314,39 @@ export default function Settings() {
             </Row>
             <Row
               label={t("Модель розпізнавання")}
-              hint={t("Whisper підтримує вибір мови. Parakeet визначає її автоматично; перший запуск завантажить модель.")}
+              hint={
+                values.transcriber === "parakeet" && speech?.stage === "downloading" ? (
+                  <span role="status">
+                    {t("Завантажую {what}", { what: speech.what })} ·{" "}
+                    <span className="tabular-nums">
+                      {Math.round(speech.fraction * 100)}%
+                    </span>{" "}
+                    · {t("доти розшифровує Whisper")}
+                    <span className="mt-1.5 block h-1 overflow-hidden rounded-full bg-raised">
+                      <span
+                        className="block h-full rounded-full bg-accent transition-[width] duration-500"
+                        style={{ width: `${speech.fraction * 100}%` }}
+                      />
+                    </span>
+                  </span>
+                ) : values.transcriber === "parakeet" && speech?.stage === "broken" ? (
+                  <span role="status">
+                    <span className="mr-1.5 inline-block size-1.5 rounded-full bg-warn align-middle" />
+                    {tr(speech.problem ?? "")} · {t("доти розшифровує Whisper")} ·{" "}
+                    <button
+                      onClick={() => {
+                        setSpeech(null)
+                        void Meetings.Tune()
+                      }}
+                      className="text-accent underline-offset-2 hover:underline"
+                    >
+                      {t("Повторити")}
+                    </button>
+                  </span>
+                ) : (
+                  t("Whisper підтримує вибір мови. Parakeet визначає її автоматично; перше перемикання на нього завантажить модель.")
+                )
+              }
             >
               <Choice
                 options={[
@@ -1007,7 +1045,7 @@ function Row({
   children,
 }: {
   label: string
-  hint: string
+  hint: React.ReactNode
   children: React.ReactNode
 }) {
   const id = useId()

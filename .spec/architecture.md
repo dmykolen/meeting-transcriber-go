@@ -103,8 +103,10 @@ the computer is free (`idle_darwin.go` and `idle_windows.go` in
 by hand, or a note dictated with the Note button, goes next regardless.
 "Process all" asks for every waiting recording at once (`Library.RushAll`).
 The settings also give the models' processor threads, half the logical
-processors unless set (`engine.Auto`); a change reopens the models before
-their next use (`Engine.Threads`).
+processors unless set (`engine.Auto`), the speech model (Whisper or Parakeet)
+and the meeting language; a change reopens the models before their next use
+(`Engine.Tune`). Parakeet downloads on its first choice while Whisper keeps
+transcribing (`Meetings.Tune`).
 
 ## Storage
 

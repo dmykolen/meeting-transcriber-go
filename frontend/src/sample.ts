@@ -828,6 +828,8 @@ export const sample = {
     said: [],
     problem: "",
   }),
+  SpeechStatus: async () => ({ stage: "ready", what: "", fraction: 0, done: 0, total: 0 }),
+  Tune: async () => {},
   Copilot: async () => ({
     login: "octocat",
     models: [

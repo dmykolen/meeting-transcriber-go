@@ -6,6 +6,8 @@ import (
 	"log/slog"
 	"sync"
 
+	"github.com/dmykolen/meeting-transcriber-go/internal/engine"
+	"github.com/dmykolen/meeting-transcriber-go/internal/home"
 	"github.com/dmykolen/meeting-transcriber-go/internal/models"
 )
 
@@ -126,6 +128,59 @@ func (s *Setup) set(state State) {
 }
 
 func (s *Setup) finish() { s.once.Do(func() { close(s.ready) }) }
+
+func (m *Meetings) Tune() {
+	m.mu.Lock()
+	o := engine.Options{Language: m.config.Spoken(), Threads: m.config.Threads, Transcriber: m.config.Transcriber}
+	m.mu.Unlock()
+	if missing := models.Optional(o.Transcriber).Missing(home.Models(m.dir)); len(missing) > 0 {
+		o.Transcriber = home.Defaults().Transcriber
+		go m.fetchSpeech(missing)
+	}
+	m.lib.Tune(o)
+}
+
+func (m *Meetings) fetchSpeech(set models.Set) {
+	m.aiMu.Lock()
+	if m.speech.Stage == Downloading {
+		m.aiMu.Unlock()
+		return
+	}
+	m.speech = State{Stage: Downloading, What: set[0].Name}
+	m.aiMu.Unlock()
+	slog.Info("speech model downloading", "model", set[0].Name, "mb", set.Size()/1048576)
+
+	report := make(chan models.Progress, 8)
+	go models.Fetch(context.Background(), home.Models(m.dir), set, report)
+	var failed error
+	for p := range report {
+		m.aiMu.Lock()
+		if p.Err != nil {
+			failed = p.Err
+		} else if !p.Finished {
+			m.speech.Fraction = p.Fraction()
+		}
+		m.aiMu.Unlock()
+	}
+	m.aiMu.Lock()
+	m.speech = State{}
+	if failed != nil {
+		m.speech = State{Stage: Broken, Problem: "Не вдалося завантажити: " + failed.Error()}
+	}
+	m.aiMu.Unlock()
+	if failed != nil {
+		slog.Error("speech model download failed", "err", failed)
+		return
+	}
+	slog.Info("speech model downloaded", "model", set[0].Name)
+	m.Tune()
+}
+
+func (m *Meetings) SpeechStatus() State {
+	m.aiMu.Lock()
+	defer m.aiMu.Unlock()
+	return m.speech
+}
 
 // Human renders a byte count for the setup UI.
 func Human(bytes int64) string {

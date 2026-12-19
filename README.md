@@ -183,7 +183,9 @@ and transcription work offline.
 
 Transcription uses Whisper large-v3-turbo, so it handles the languages Whisper
 does. Set the language in Settings or let it be detected for each meeting.
-English and Ukrainian are the most tested.
+English and Ukrainian are the most tested. Settings can switch transcription to
+Parakeet TDT 0.6B v3, which works out the language itself; the first switch
+downloads it (about 600 MiB) while Whisper keeps transcribing.
 
 ## AI options
 
