@@ -6,6 +6,7 @@ import {
   useState,
 } from "react"
 import {
+  AnimatePresence,
   motion,
   useMotionValue,
   useReducedMotion,
@@ -60,18 +61,25 @@ export default function Dock({
   onNew: () => void
 }) {
   const [query, setQuery] = useState("")
+  const [wide, setWide] = useState(window.innerWidth)
   const dock = useRef<HTMLDivElement>(null)
-  const tiles = useRef<(HTMLButtonElement | null)[]>([])
+  const tiles = useRef(new Map<string, HTMLButtonElement>())
+  const keys = useRef<string[]>([])
   const label = useRef<HTMLSpanElement>(null)
   const still = useReducedMotion()
 
-  // -1 is "nothing", which is also the resting state.
   const [at, setAt] = useState(-1)
   const [pressed, setPressed] = useState(-1)
   const intent = useRef(0)
   const leaving = useRef(0)
   const centres = useRef<number[]>([])
 
+  const room = Math.max(
+    5,
+    Math.min(5 + Math.floor((wide - 900) / 54), Math.floor((wide - 520) / 40)),
+  )
+  const ranked = [...groups].sort((a, b) => b.count - a.count)
+  const held = ranked.findIndex((g) => g.id === picked)
   const items: {
     key: string
     id: number | null
@@ -79,16 +87,9 @@ export default function Dock({
     note: string
     colour: string
   }[] = [
-    {
-      key: "all",
-      id: null,
-      name: t("Усі записи"),
-      note: "",
-      colour: "var(--color-raised)",
-    },
-    ...[...groups]
-      .sort((a, b) => b.count - a.count)
-      .filter((g, i) => i < 6 || g.id === picked)
+    { key: "all", id: null, name: t("Усі записи"), note: "", colour: "" },
+    ...ranked
+      .filter((g, i) => i < (held >= room ? room - 1 : room) || i === held)
       .map((g) => ({
         key: `g${g.id}`,
         id: g.id,
@@ -96,7 +97,10 @@ export default function Dock({
         note: `${g.count}`,
         colour: colourOf(g.name, g.colour),
       })),
+    { key: "more", id: null, name: t("Усі проєкти"), note: `${groups.length}`, colour: "" },
+    { key: "new", id: null, name: t("Новий проєкт"), note: "", colour: "" },
   ]
+  keys.current = items.map((i) => i.key)
 
   const spring = { stiffness: 900, damping: 60, mass: 1, restDelta: 0.001 }
   const x = useSpring(useMotionValue(0), spring)
@@ -108,9 +112,9 @@ export default function Dock({
   const measure = useCallback(() => {
     const box = dock.current?.getBoundingClientRect()
     if (!box) return
-    centres.current = tiles.current.map((t) => {
-      const r = t?.getBoundingClientRect()
-      return r ? r.left + r.width / 2 - box.left : 0
+    centres.current = keys.current.map((k) => {
+      const r = tiles.current.get(k)?.getBoundingClientRect()
+      return r ? r.left + r.width / 2 - box.left : -1e4
     })
   }, [])
 
@@ -138,10 +142,13 @@ export default function Dock({
     width[first ? "jump" : "set"](wide)
     x[first ? "jump" : "set"](centre)
     shown.set(1)
-  }, [target, item?.name, item?.note, measure, shown, width, x])
+  }, [target, item?.key, item?.name, item?.note, items.length, measure, shown, width, x])
 
   useEffect(() => {
-    const again = () => measure()
+    const again = () => {
+      setWide(window.innerWidth)
+      measure()
+    }
     window.addEventListener("resize", again)
     return () => window.removeEventListener("resize", again)
   }, [measure])
@@ -177,7 +184,7 @@ export default function Dock({
     leaving.current = window.setTimeout(() => setAt(-1), 110)
   }
 
-  const keys = (e: React.KeyboardEvent, i: number) => {
+  const keyed = (e: React.KeyboardEvent, i: number) => {
     const to =
       e.key === "ArrowRight"
         ? (i + 1) % items.length
@@ -191,16 +198,68 @@ export default function Dock({
     if (e.key === "Escape") return setAt(-1)
     if (to < 0) return
     e.preventDefault()
-    tiles.current[to]?.focus()
+    tiles.current.get(items[to].key)?.focus()
     setAt(to)
   }
 
+  const face = (i: number) => {
+    const it = items[i]
+    const kind = it.key === "all" || it.key === "more" || it.key === "new" ? it.key : "project"
+    return (
+      <Tile
+        key={it.key}
+        hold={(el) =>
+          el ? tiles.current.set(it.key, el) : tiles.current.delete(it.key)
+        }
+        name={it.name}
+        project={kind === "project" ? it.id : null}
+        colour={it.colour}
+        more={kind === "more"}
+        on={kind === "project" ? picked === it.id : kind === "all" && picked === null}
+        // Only while something is actually in the air, and never on the
+        // "all" tile: its id is null, and so is `over` when nothing is
+        // being dragged, so `over === it.id` was true from the moment the
+        // app opened and left that tile permanently ringed.
+        lit={!!dragging && it.id !== null && over === it.id}
+        hot={target === i}
+        down={pressed === i}
+        still={!!still}
+        onDown={() => setPressed(i)}
+        onFocus={(e) => e.currentTarget.matches(":focus-visible") && setAt(i)}
+        onBlur={gone}
+        onKeyDown={(e) => keyed(e, i)}
+        onClick={() =>
+          kind === "new"
+            ? onNew()
+            : kind === "all"
+              ? onPick(null)
+              : kind === "project" && onPick(picked === it.id ? null : it.id)
+        }
+      >
+        {kind === "all" ? (
+          <Layers size={16} />
+        ) : kind === "more" ? (
+          <Grid2X2 size={16} />
+        ) : kind === "new" ? (
+          <FolderPlus size={15} />
+        ) : (
+          it.name.trim()[0]?.toUpperCase()
+        )}
+      </Tile>
+    )
+  }
+
   return (
-    <div className="project-dock no-drag pointer-events-none absolute inset-x-0 bottom-2 z-30 flex justify-center">
+    <div className="project-dock no-drag">
       <motion.div
         ref={dock}
+        data-dragging={dragging || undefined}
         onPointerMove={(e) => {
           if (e.pointerType === "touch") return
+          dock.current?.style.setProperty(
+            "--spot",
+            `${e.clientX - dock.current.getBoundingClientRect().left}px`,
+          )
           measure()
           want(under(e.clientX))
         }}
@@ -208,62 +267,27 @@ export default function Dock({
         onPointerUp={() => setPressed(-1)}
         animate={{ y: dragging ? -8 : 0, scale: dragging ? 1.04 : 1 }}
         transition={still ? { duration: 0 } : { type: "spring", ...spring }}
-        className={`pointer-events-auto relative flex h-[53px] max-w-[calc(100%-1.5rem)] items-center gap-1.5 rounded-[15px] border bg-ink/90 px-2 backdrop-blur-xl transition-[border-color,box-shadow] duration-200 ${
-          dragging
-            ? "border-accent/60 shadow-[0_10px_34px_rgba(0,0,0,0.5)]"
-            : "border-line/80 shadow-[0_5px_20px_rgba(0,0,0,0.35)]"
-        }`}
+        className="dock"
       >
-        {items.map((it, i) => (
-          <Tile
-            key={it.key}
-            hold={(el) => (tiles.current[i] = el)}
-            project={it.id}
-            colour={it.colour}
-            on={picked === it.id}
-            // Only while something is actually in the air, and never on the
-            // "all" tile: its id is null, and so is `over` when nothing is
-            // being dragged, so `over === it.id` was true from the moment the
-            // app opened and left that tile permanently ringed.
-            lit={!!dragging && it.id !== null && over === it.id}
-            hot={target === i}
-            down={pressed === i}
-            still={!!still}
-            label={it.name}
-            onDown={() => setPressed(i)}
-            onFocus={(e) =>
-              e.currentTarget.matches(":focus-visible") && setAt(i)
-            }
-            onBlur={gone}
-            onKeyDown={(e) => keys(e, i)}
-            onClick={() =>
-              onPick(picked === it.id && it.id !== null ? null : it.id)
-            }
-            divider={i === 1}
-          >
-            {it.id === null ? (
-              <Layers size={17} className="text-soft" />
-            ) : (
-              // Half the wheel is dark now, so a hard-coded dark initial is
-              // unreadable on five of the ten tiles. Safari works out which of
-              // black or white wins on this exact colour.
-              <span
-                style={{ color: legible(it.colour) }}
-                className="text-[15px] font-semibold tracking-tight"
-              >
-                {it.name.trim()[0]?.toUpperCase()}
-              </span>
-            )}
-          </Tile>
-        ))}
-
-        <button
-          className="dock-more ui-icon"
-          aria-label={t("Усі проєкти")}
-          popoverTarget="all-projects"
-        >
-          <Grid2X2 size={17} />
-        </button>
+        {face(0)}
+        <i className="dock-rule" />
+        <AnimatePresence initial={false}>
+          {items.slice(1, -2).map((it, k) => (
+            <motion.div
+              key={it.key}
+              className="dock-slot"
+              initial={{ width: 0, opacity: 0, scale: 0.4 }}
+              animate={{ width: "auto", opacity: 1, scale: 1 }}
+              exit={{ width: 0, opacity: 0, scale: 0.4 }}
+              transition={
+                still ? { duration: 0 } : { type: "spring", stiffness: 520, damping: 42 }
+              }
+            >
+              {face(k + 1)}
+            </motion.div>
+          ))}
+        </AnimatePresence>
+        {face(items.length - 2)}
         <div id="all-projects" popover="auto" className="all-projects">
           <header>
             <strong>{t("Проєкти · {n}", { n: groups.length })}</strong>
@@ -292,41 +316,21 @@ export default function Dock({
               ))}
           </div>
         </div>
-        <span className="mx-0.5 h-6 w-px shrink-0 bg-line" />
-
-        <Tile
-          hold={() => {}}
-          project={null}
-          colour="transparent"
-          on={false}
-          lit={false}
-          hot={false}
-          down={false}
-          still={!!still}
-          label={t("Новий проєкт")}
-          onDown={() => {}}
-          onClick={onNew}
-        >
-          <FolderPlus size={16} className="text-faint" />
-        </Tile>
+        <i className="dock-rule" />
+        {face(items.length - 1)}
 
         {/* One name for the whole row. It slides to the tile under the cursor
             and stretches to the new name rather than fading out and back in,
             which is what makes the dock feel like an instrument. */}
         <motion.div
           aria-hidden
-          style={{ x, width, opacity: shown, y: rise }}
-          className="pointer-events-none absolute bottom-[calc(100%+9px)] left-0 h-[34px] -translate-x-1/2 overflow-hidden rounded-[11px] border border-line bg-raised/95 shadow-[0_8px_18px_rgba(0,0,0,0.4)] backdrop-blur"
-        >
-          <span
-            style={{ background: item?.colour ?? "transparent" }}
-            className="absolute inset-x-0 bottom-0 h-[2.5px] transition-colors duration-200"
-          />
-        </motion.div>
+          style={{ x, width, opacity: shown, y: rise, ["--tone" as string]: item?.colour || "var(--color-accent)" }}
+          className="dock-label"
+        />
         <motion.span
           ref={label}
           style={{ x, opacity: shown, y: rise }}
-          className="pointer-events-none absolute bottom-[calc(100%+9px)] left-0 flex h-[34px] -translate-x-1/2 items-center gap-2 whitespace-nowrap px-3.5 text-[11.5px]"
+          className="dock-name"
         >
           {over !== null && <span className="text-faint">{t("Перенести в")}</span>}
           <span className="font-medium">{item?.name ?? ""}</span>
@@ -341,15 +345,15 @@ export default function Dock({
 
 function Tile({
   hold,
+  name,
   project,
   colour,
+  more,
   on,
   lit,
   hot,
   down,
   still,
-  label,
-  divider,
   children,
   onDown,
   onClick,
@@ -358,9 +362,11 @@ function Tile({
   onKeyDown,
 }: {
   hold: (el: HTMLButtonElement | null) => void
+  name: string
   /** What a meeting dropped here is filed under. null is the "all" tile. */
   project: number | null
   colour: string
+  more: boolean
   on: boolean
   /** A meeting is being dragged over this one. */
   lit: boolean
@@ -368,58 +374,52 @@ function Tile({
   hot: boolean
   down: boolean
   still: boolean
-  label: string
-  divider?: boolean
   children: React.ReactNode
   onDown: () => void
   onClick: () => void
-  onFocus?: (e: React.FocusEvent<HTMLButtonElement>) => void
-  onBlur?: () => void
-  onKeyDown?: (e: React.KeyboardEvent<HTMLButtonElement>) => void
+  onFocus: (e: React.FocusEvent<HTMLButtonElement>) => void
+  onBlur: () => void
+  onKeyDown: (e: React.KeyboardEvent<HTMLButtonElement>) => void
 }) {
   return (
-    <>
-      {divider && <span className="mx-0.5 h-6 w-px shrink-0 bg-line" />}
-      <button
-        ref={hold}
-        data-project={project ?? undefined}
-        onPointerDown={onDown}
-        onClick={onClick}
-        onFocus={onFocus}
-        onBlur={onBlur}
-        onKeyDown={onKeyDown}
-        aria-label={label}
-        // A ring only for the keyboard. Clicking a tile left the browser's own
-        // focus ring drawn around it, so the "all" tile sat there looking
-        // permanently pointed at from the moment anybody pressed it.
-        className="relative size-[38px] shrink-0 rounded-[9px] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-accent"
+    <button
+      ref={hold}
+      data-project={project ?? undefined}
+      data-hot={hot || lit || undefined}
+      data-on={on || undefined}
+      popoverTarget={more ? "all-projects" : undefined}
+      onPointerDown={onDown}
+      onClick={onClick}
+      onFocus={onFocus}
+      onBlur={onBlur}
+      onKeyDown={onKeyDown}
+      aria-label={name}
+      // A ring only for the keyboard. Clicking a tile left the browser's own
+      // focus ring drawn around it, so the "all" tile sat there looking
+      // permanently pointed at from the moment anybody pressed it.
+      className="dock-tile"
+    >
+      <motion.span
+        animate={{
+          y: (lit ? -6 : hot ? -4 : 0) + (down ? 2 : 0),
+          scale: 1 + (lit ? 0.14 : hot ? 0.08 : 0) - (down ? 0.03 : 0),
+        }}
+        transition={still ? { duration: 0 } : { type: "spring", stiffness: 900, damping: 60 }}
+        style={
+          colour
+            ? { ["--tone" as string]: colour, ["--ink-on" as string]: legible(colour) }
+            : undefined
+        }
+        className={`dock-face ${colour ? "" : "plain"}`}
       >
-        <motion.span
-          animate={{
-            y: (hot || lit ? -6 : 0) + (down ? 2 : 0),
-            scale: 1 + (lit ? 0.14 : hot ? 0.085 : 0) - (down ? 0.025 : 0),
-          }}
-          transition={
-            still
-              ? { duration: 0 }
-              : { type: "spring", stiffness: 900, damping: 60 }
-          }
-          style={{ background: colour, transformOrigin: "center bottom" }}
-          className={`absolute inset-0 grid place-items-center overflow-hidden rounded-[9px] border border-text/10 shadow-[0_2px_3px_rgba(0,0,0,0.15)] ${
-            hot || lit
-              ? "brightness-110 shadow-[0_7px_12px_rgba(0,0,0,0.3)]"
-              : ""
-          } ${lit ? "ring-2 ring-text ring-offset-2 ring-offset-ink" : ""}`}
-        >
-          {children}
-        </motion.span>
-        <motion.i
-          animate={{ opacity: on ? 1 : 0 }}
-          transition={{ duration: 0.2 }}
-          style={{ background: colour }}
-          className="absolute -bottom-[5px] left-1/2 h-[3px] w-1 -translate-x-1/2 rounded-full"
-        />
-      </button>
-    </>
+        {children}
+      </motion.span>
+      <motion.i
+        animate={{ opacity: on ? 1 : 0 }}
+        transition={{ duration: 0.2 }}
+        style={colour ? { ["--tone" as string]: colour } : undefined}
+        className="dock-dot"
+      />
+    </button>
   )
 }

@@ -284,6 +284,7 @@ func run(out io.Writer) error {
 		BackgroundColour: application.NewRGB(11, 11, 14),
 		Mac: application.MacWindow{
 			Backdrop:                application.MacBackdropTranslucent,
+			Appearance:              application.NSAppearanceNameDarkAqua,
 			TitleBar:                application.MacTitleBarHiddenInset,
 			InvisibleTitleBarHeight: 42,
 		},

@@ -38,6 +38,7 @@ import Reveal from "../components/Reveal"
 import Drawer, { useNarrow } from "../components/Drawer"
 import NotesDeck from "../components/NotesDeck"
 import ActionEditor from "../components/ActionEditor"
+import { Tools, type Act } from "../components/Head"
 import { draft as write, drop, useDrafts, useNow, working } from "../drafts"
 import { locale, t, tr, windows } from "../i18n"
 
@@ -48,6 +49,8 @@ export default function Transcript({
   id,
   groups,
   onBack,
+  onBin,
+  tools,
   onChanged,
   at: openAt,
   onFocus,
@@ -62,6 +65,8 @@ export default function Transcript({
   id: number
   groups: Group[]
   onBack: () => void
+  onBin: (title: string) => void
+  tools: (Act | false)[]
   onChanged: () => void
   at?: number
   onFocus?: () => void
@@ -94,7 +99,7 @@ export default function Transcript({
     [seed, setSeed] = useState(""),
     [selected, setSelected] = useState(""),
     [renaming, setRenaming] = useState<string | null>(null),
-    [menu, setMenu] = useState(false)
+    [copied, setCopied] = useState(false)
   const scroll = useRef<HTMLDivElement>(null),
     player = useRef<Controls>(null),
     cancelTitle = useRef(false),
@@ -170,7 +175,6 @@ export default function Transcript({
       if (typing) return
       if (e.key === "f" && !e.metaKey && !e.ctrlKey) onFocus?.()
       if (e.key === "Escape") {
-        setMenu(false)
         setFinding(false)
         setLit(null)
       }
@@ -178,16 +182,11 @@ export default function Transcript({
     window.addEventListener("keydown", key)
     return () => window.removeEventListener("keydown", key)
   }, [onFocus])
-  // A click anywhere else closes the menu, as Escape does.
-  const menuBox = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    if (!menu) return
-    const away = (e: PointerEvent) => {
-      if (!menuBox.current?.contains(e.target as Node)) setMenu(false)
-    }
-    document.addEventListener("pointerdown", away)
-    return () => document.removeEventListener("pointerdown", away)
-  }, [menu])
+    if (!copied) return
+    const timer = setTimeout(() => setCopied(false), 1400)
+    return () => clearTimeout(timer)
+  }, [copied])
   const colours = useMemo(
     () =>
       palette(
@@ -283,83 +282,56 @@ export default function Transcript({
           </button>
         )}
         <span className="toolbar-spacer" />
-        <button
-          className="ui-icon"
-          aria-label={t("Знайти в документі")}
-          onClick={() => setFinding((v) => !v)}
-        >
-          <Search size={15} />
-        </button>
-        <button
-          className="ui-icon"
-          aria-label={t("Зосереджене читання")}
-          aria-pressed={focused}
-          onClick={onFocus}
-        >
-          <Focus size={16} />
-        </button>
-        {narrow && (
-          <button
-            className="ui-icon relative"
-            aria-label={t("Голоси й ритм")}
-            onClick={() => setRight(true)}
-          >
-            <PanelRight size={16} />
-            {guessed && (
-              <span className="absolute right-1 top-1 size-1.5 rounded-full bg-accent" />
-            )}
-          </button>
-        )}
-        <div className="relative" ref={menuBox}>
-          <button
-            className="ui-icon"
-            aria-label={t("Дії зустрічі")}
-            onClick={() => setMenu(!menu)}
-          >
-            <MoreHorizontal size={17} />
-          </button>
-          {menu && (
-            <div className="reader-menu">
-              <button
-                onClick={async () => {
-                  try {
-                    await copyText(await Meetings.Markdown(id))
-                  } catch (e) {
-                    setProblem(why(e))
-                  }
-                  setMenu(false)
-                }}
-              >
-                <Copy size={14} />
-                {t("Копіювати Markdown")}
-              </button>
-              <button
-                onClick={async () => {
-                  try {
-                    await Meetings.Again(id)
+        <Tools
+          acts={[
+            {
+              label: t("Знайти в документі"),
+              Icon: Search,
+              on: finding,
+              onClick: () => setFinding((v) => !v),
+            },
+            onFocus && {
+              label: t("Зосереджене читання"),
+              Icon: Focus,
+              on: focused,
+              onClick: onFocus,
+            },
+            narrow && {
+              label: t("Голоси й ритм"),
+              Icon: PanelRight,
+              dot: guessed,
+              onClick: () => setRight(true),
+            },
+            {
+              label: t("Копіювати Markdown"),
+              Icon: copied ? Check : Copy,
+              onClick: () =>
+                Meetings.Markdown(id)
+                  .then(copyText)
+                  .then(() => setCopied(true), (e) => setProblem(why(e))),
+            },
+            {
+              label: t("Розшифрувати заново"),
+              Icon: RotateCcw,
+              onClick: () =>
+                Meetings.Again(id).then(
+                  () => {
                     onChanged()
                     onBack()
-                  } catch (e) {
-                    setProblem(why(e))
-                  }
-                }}
-              >
-                <RotateCcw size={14} />
-                {t("Розшифрувати заново")}
-              </button>
-              <button
-                onClick={async () => {
-                  await Meetings.Delete(id)
-                  onChanged()
-                  onBack()
-                }}
-              >
-                <Trash2 size={14} />
-                {t("У кошик")}
-              </button>
-            </div>
-          )}
-        </div>
+                  },
+                  (e) => setProblem(why(e)),
+                ),
+            },
+            {
+              label: t("У кошик"),
+              Icon: Trash2,
+              danger: true,
+              onClick: () => onBin(meeting.title),
+            },
+            "|",
+            ...tools,
+          ]}
+        />
       </header>
       {/* The inspector is a column of its own beside everything under the
           toolbar, so it starts at the level of the title. */}

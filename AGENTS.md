@@ -194,7 +194,9 @@ See `.spec/experiments.md` before changing the model or audio pipeline.
 
 The app is a quiet, exact, unhurried instrument—not a cheerful SaaS dashboard.
 
-- Dark, compact, and native to macOS.
+- Dark, compact, and native to macOS. The window is see-through over the
+  system's material, and depth comes from light: neon edges in a project's own
+  colour, a glow under the pointer (owner's choice, 2026-12-19).
 - Violet is the identity color. Cool near-neutral surfaces make it vivid.
 - Bright green and coral communicate state; they are not decoration.
 - Use Geologica and preserve good Ukrainian typography.

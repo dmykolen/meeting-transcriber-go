@@ -266,10 +266,37 @@ owner confirms by ear, kept in `exp/truth/`; it has not been started.
 - The app is a workspace, not a dashboard.
 - The timeline, recording list, reader, and project dock stay spatially related.
 - Library opens a meeting in place; other screens return to their origin.
-- Destructive actions use bin + undo and reserve their layout space, except in
-  the Library list: there a row's controls float over the end of its text
-  while it is pointed at or focused. A column kept for them stood empty beside
-  every title and wrapped it early (owner, 2026-12-18).
+- Destructive actions use bin + undo. A recording goes to the bin from one
+  place, the reader's row of icons, with Undo (owner, 2026-12-19: the row, the
+  header's Bin and "…" each showed a trash can). The bin opens from an archive
+  box, so a trash can only ever means delete. A Library row offers only filing
+  into a project, floating over the end of its text while pointed at or
+  focused: a column kept for its controls stood empty beside every title
+  (owner, 2026-12-18).
+- Actions are icons named in their tooltips (owner, 2026-12-19). The reader's
+  row holds the meeting's actions, then after a rule the list's: Process all
+  with its count, Bin, Add a file. A project or an empty reader carries them in
+  its own row, and the narrow list alone in its header. They fold into "…" only
+  below 520 px of row (`@container bar`), which no supported window reaches.
+- A recording waiting or in work shows its stage as an animated icon, not a
+  word: a dim waveform a light runs across (queued), the same waveform moving
+  (transcribing), lines being written (summarising). The owner turned down an
+  hourglass and chose this out of three (2026-12-19). It shows no percentage:
+  transcription reports none until the summary starts.
+- The dock shows as many projects as the window affords: 10 at the default
+  1180 px, one fewer every 54 px down to 5, more when wider; the picked one
+  always stays, and tiles leave and arrive animated. Every icon names itself
+  above the row; the label used to go to the nearest project tile, so "All
+  projects" and "New project" read as the last project.
+- A project's stream cards are packed: `display: grid-lanes` in WebKit,
+  CSS columns elsewhere, so a short card leaves no hole beside a tall one.
+- The window is see-through (owner, 2026-12-19): the page no longer paints an
+  opaque background over the macOS vibrancy, and the window is forced to the
+  dark appearance so the material stays dark under a light system setting.
+  Windows keeps an opaque background. Of three looks tried in the app the
+  owner kept Glow (2026-12-19): neon edges in each project's colour, a tile that
+  lights in its colour under the pointer, a light running round the dock, cards
+  lit where the pointer is.
 - Every wait has a visible state.
 - Motion explains navigation or state and respects reduced motion.
 - A summary asked for by hand keeps being written while another meeting or

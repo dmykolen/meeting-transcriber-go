@@ -185,12 +185,15 @@ body {
 }
 :root {
   --motion-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --glass: linear-gradient(145deg, #252d40ef, #111620ef);
+  --glass: linear-gradient(145deg, #151829f2, #0a0c14f2);
   --lift: 0 18px 50px #0009, 0 2px 7px #0007, inset 0 1px 0 #dce7ff12;
+  --win:
+    radial-gradient(900px 520px at 100% 0%, #7c3aed24, transparent 65%),
+    radial-gradient(700px 500px at 0% 100%, #0891b217, transparent 60%),
+    linear-gradient(180deg, #090b13e3, #06070cee);
 }
 body {
   font-size: 12px;
-  background: #0b0d13;
 }
 button {
   cursor: pointer;
@@ -224,12 +227,12 @@ button:active:not([role="checkbox"]) {
 .titlebar {
   height: 36px;
   border-bottom: 1px solid #ffffff06;
-  background: #0f121bc9;
+  background: #05060a80;
 }
 .app-rail {
   padding: 9px 5px;
   border-right-color: #ffffff08;
-  background: #0f121b80;
+  background: #05060a66;
 }
 .rail-control {
   min-height: 45px;
@@ -341,7 +344,7 @@ button:active:not([role="checkbox"]) {
   min-height: 0;
   overflow: hidden;
   border-right: 1px solid #ffffff0a;
-  background: #10141d9c;
+  background: #07080d8c;
 }
 .workspace-reader {
   position: relative;
@@ -378,7 +381,13 @@ button:active:not([role="checkbox"]) {
   overflow: hidden;
 }
 .meeting-row:hover {
-  background: #ab4aff12 !important;
+  background: linear-gradient(90deg, #8b5cf61f, transparent 80%) !important;
+}
+.meeting-row[data-on] {
+  background: linear-gradient(90deg, #8b5cf638, #8b5cf60a 70%, transparent) !important;
+  box-shadow:
+    inset 2px 0 0 #c4a2ff,
+    inset 14px 0 18px -14px #a855f7;
 }
 .meeting-list h2 {
   height: 23px !important;
@@ -1531,24 +1540,6 @@ button:active:not([role="checkbox"]) {
   background: #ff7552;
   box-shadow: 0 0 16px #ff755255;
 }
-.project-dock {
-  bottom: 10px !important;
-}
-.project-dock > div {
-  height: 46px !important;
-  border-color: #929dc747 !important;
-  background: linear-gradient(145deg, #252e41ca, #10151ddb) !important;
-  box-shadow: var(--lift) !important;
-  backdrop-filter: blur(26px) !important;
-}
-.project-dock [data-project],
-.project-dock button.relative {
-  width: 32px !important;
-  height: 32px !important;
-}
-.project-dock [data-project] > span {
-  border-radius: 7px !important;
-}
 .all-projects {
   position: fixed;
   inset: auto auto 70px 50%;
@@ -1927,17 +1918,6 @@ main .px-5 {
     left: 66px !important;
     width: calc(100vw - 76px);
   }
-  .project-dock {
-    right: auto !important;
-    left: 74px !important;
-  }
-  .project-dock > div {
-    gap: 4px !important;
-  }
-  .project-dock [data-project] {
-    width: 29px !important;
-    height: 29px !important;
-  }
   .timeline-fields small {
     display: none;
   }
@@ -1957,15 +1937,6 @@ main .px-5 {
   white-space: nowrap;
   text-overflow: ellipsis;
   display: block;
-}
-.project-dock {
-  width: max-content;
-  left: 50%;
-  right: auto;
-  transform: translateX(-50%);
-}
-.project-dock > div {
-  max-width: none !important;
 }
 .knowledge-screen {
   height: 100%;
@@ -2173,12 +2144,6 @@ main .px-5 {
 }
 .task-links small {
   font-size: 9px;
-}
-@media (max-width: 1049px) {
-  .project-dock {
-    left: 74px !important;
-    transform: none;
-  }
 }
 .meeting-peek {
   position: fixed;
@@ -3259,4 +3224,397 @@ html.strip-window body {
 .memo-menu button.danger:hover {
   background: #ff755218;
   color: var(--color-warn);
+}
+.reader-toolbar,
+.project-toolbar,
+.workspace-shell > header {
+  container: bar / inline-size;
+}
+.tools {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 1px;
+}
+.tool {
+  position: relative;
+  gap: 3px;
+}
+.tool b {
+  font-size: 9.5px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.tool s {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-accent);
+}
+.tool[aria-pressed="true"] {
+  background: #a881ff26;
+  color: #f5efff;
+}
+.tool.danger:hover,
+.reader-menu button.danger:hover {
+  background: #ff755218;
+  color: var(--color-warn);
+}
+.tools-rule {
+  width: 1px;
+  height: 15px;
+  margin: 0 5px;
+  background: #ffffff14;
+}
+.tools-more {
+  display: none;
+}
+.reader-menu hr {
+  margin: 4px 2px;
+  border: 0;
+  border-top: 1px solid #ffffff10;
+}
+.reader-menu small {
+  margin-left: auto;
+  color: var(--color-faint);
+  font-variant-numeric: tabular-nums;
+}
+.reader-menu button[aria-pressed="true"] {
+  color: #e9d8ff;
+}
+@container bar (max-width: 520px) {
+  .tools > :not(.tools-more, .reader-menu) {
+    display: none;
+  }
+  .tools-more {
+    display: inline-flex;
+  }
+}
+
+.stage {
+  width: 18px;
+  height: 14px;
+  overflow: visible;
+  color: var(--color-accent);
+  fill: currentColor;
+  filter: drop-shadow(0 0 4px #b48cffb3);
+}
+.stage rect {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+.stage.queued rect {
+  opacity: 0.28;
+  animation: wave-scan 2.8s ease-in-out infinite;
+  animation-delay: calc(var(--i) * 0.12s);
+}
+@keyframes wave-scan {
+  0%,
+  30%,
+  100% {
+    opacity: 0.28;
+  }
+  12% {
+    opacity: 1;
+  }
+}
+.stage.transcribing rect {
+  animation: wave-talk 0.8s ease-in-out infinite alternate;
+  animation-delay: calc(var(--i) * -0.23s);
+}
+@keyframes wave-talk {
+  from {
+    transform: scaleY(0.35);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+.stage.summarising rect {
+  transform-origin: 0 50%;
+  animation: wave-write 2.6s var(--motion-out) infinite;
+  animation-delay: calc(var(--i) * 0.3s);
+}
+@keyframes wave-write {
+  0% {
+    opacity: 0.35;
+    transform: scaleX(0.08);
+  }
+  35%,
+  80% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+  100% {
+    opacity: 0.35;
+    transform: scaleX(1);
+  }
+}
+
+.streams {
+  columns: 300px;
+  column-gap: 10px;
+}
+.streams > article {
+  break-inside: avoid;
+  margin-bottom: 10px;
+}
+@supports (display: grid-lanes) {
+  .streams {
+    display: grid-lanes;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 10px;
+    columns: auto;
+  }
+  .streams > article {
+    margin: 0;
+  }
+}
+
+.project-dock {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 10px;
+  z-index: 30;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+.dock {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  height: 48px;
+  padding: 0 7px 7px;
+  border: 1px solid #ffffff12;
+  border-radius: 16px;
+  background: #07080ee6;
+  box-shadow:
+    0 0 0 1px #000a,
+    0 24px 60px #000c,
+    0 0 46px -8px #7c3aed59;
+  backdrop-filter: blur(26px);
+  pointer-events: auto;
+}
+.dock[data-dragging] {
+  border-color: color-mix(in oklab, var(--color-accent) 60%, transparent);
+}
+.dock::before,
+.dock::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.dock::before {
+  padding: 1px;
+  background: conic-gradient(from var(--orbit), transparent 0 60%, #8b5cf6 74%, #f3e8ff 82%, #22d3ee 88%, transparent 97%);
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0.45;
+  transition: opacity 0.4s;
+  animation: orbit 5s linear infinite paused;
+}
+.dock:hover::before,
+.dock[data-dragging]::before {
+  opacity: 1;
+  animation-play-state: running;
+}
+.dock::after {
+  background: radial-gradient(90px 64px at var(--spot, -200px) 100%, #a78bfa38, transparent 70%);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.dock:hover::after {
+  opacity: 1;
+}
+@property --orbit {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+@keyframes orbit {
+  to {
+    --orbit: 360deg;
+  }
+}
+.dock-slot {
+  display: flex;
+  align-items: flex-end;
+}
+.dock-tile {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  margin: 0 3px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  outline: none;
+}
+.dock-tile:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+.dock-face {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: inherit;
+  background: #11131d;
+  color: color-mix(in oklab, var(--tone) 62%, white);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in oklab, var(--tone) 45%, transparent),
+    0 0 14px -4px var(--tone);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  transform-origin: 50% 100%;
+  transition:
+    background 0.25s,
+    box-shadow 0.25s,
+    color 0.25s;
+}
+.dock-tile[data-hot] .dock-face,
+.dock-tile[data-on] .dock-face {
+  background: var(--tone);
+  color: var(--ink-on);
+  box-shadow:
+    inset 0 0 0 1px #ffffff40,
+    0 0 24px 1px color-mix(in oklab, var(--tone) 70%, transparent);
+}
+.dock-face.plain {
+  background: transparent;
+  color: var(--color-faint);
+  box-shadow: none;
+}
+.dock-tile[data-hot] .dock-face.plain {
+  background: #ffffff1a;
+  color: #f1e7ff;
+  filter: drop-shadow(0 0 6px #b48cff);
+}
+.dock-dot {
+  position: absolute;
+  bottom: -6px;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
+  border-radius: 50%;
+  background: var(--tone, var(--color-text));
+  box-shadow: 0 0 6px var(--tone, var(--color-text));
+}
+.dock-rule {
+  align-self: center;
+  width: 1px;
+  height: 22px;
+  margin: 7px 5px 0;
+  background: #ffffff18;
+}
+.dock-label,
+.dock-name {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 0;
+  height: 34px;
+  translate: -50% 0;
+  pointer-events: none;
+}
+.dock-label {
+  overflow: hidden;
+  border: 1px solid color-mix(in oklab, var(--tone) 50%, transparent);
+  border-radius: 11px;
+  background: #0b0d16f2;
+  box-shadow:
+    0 0 22px -4px color-mix(in oklab, var(--tone) 70%, transparent),
+    0 10px 24px #000a;
+  backdrop-filter: blur(12px);
+}
+.dock-label::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 2.5px;
+  background: var(--tone);
+  transition: background 0.2s;
+}
+.dock-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px;
+  white-space: nowrap;
+  font-size: 11.5px;
+}
+
+html.windows body {
+  background: #0b0d13;
+}
+html.design body {
+  background:
+    radial-gradient(55% 70% at 12% 18%, #f97362 0, transparent 70%),
+    radial-gradient(45% 60% at 85% 22%, #6d5dfc 0, transparent 70%),
+    radial-gradient(60% 65% at 65% 95%, #14b8c4 0, transparent 70%),
+    #20183a;
+}
+html.design #root {
+  background: #1d1d22b8;
+  backdrop-filter: blur(60px) saturate(1.5);
+}
+.app-root {
+  position: relative;
+  isolation: isolate;
+  background: var(--win);
+}
+.ui-icon:hover svg,
+.tool[aria-pressed="true"] svg {
+  filter: drop-shadow(0 0 6px #b48cff);
+}
+.streams > article,
+.memo {
+  position: relative;
+  border-color: #ffffff10;
+  background:
+    radial-gradient(260px circle at var(--mx, -999px) var(--my, -999px), #a78bfa1f, transparent 60%),
+    #0b0d16cc;
+  box-shadow:
+    0 0 0 1px #00000066,
+    0 14px 32px -16px #000;
+}
+.streams > article {
+  transition:
+    transform 0.25s var(--motion-out),
+    box-shadow 0.25s;
+}
+.streams > article:hover {
+  transform: translateY(-2px);
+}
+.streams > article::before,
+.memo::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  padding: 1px;
+  border-radius: inherit;
+  background: radial-gradient(170px circle at var(--mx, -999px) var(--my, -999px), #c9a8ff, transparent 70%);
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0;
+  transition: opacity 0.3s;
+  pointer-events: none;
+}
+.streams > article:hover::before,
+.memo:hover::before {
+  opacity: 1;
 }

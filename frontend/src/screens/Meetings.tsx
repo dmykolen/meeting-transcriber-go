@@ -2,11 +2,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Dialogs } from "@wailsio/runtime"
 import { motion } from "motion/react"
 import {
+  ArchiveRestore,
   FileAudio,
-  Import,
+  FilePlus2,
   Mic,
   Trash,
-  Trash2,
+  Undo2,
   Zap,
 } from "lucide-react"
 import {
@@ -26,7 +27,7 @@ import Dock from "../components/Dock"
 import Confirm from "../components/Confirm"
 import MeetingPeek from "../components/MeetingPeek"
 import LiveNow from "../components/LiveNow"
-import Head, { Verb } from "../components/Head"
+import Head, { Tools, type Act } from "../components/Head"
 import Undo from "../components/Undo"
 import Filing from "../components/Filing"
 import Transcript from "./Transcript"
@@ -244,12 +245,6 @@ export default function Workspace({
                 }}
                 onLift={(e) => drag.lift(r, e)}
                 onFile={(g) => file(r.id, g)}
-                onDelete={async () => {
-                  await Api.Delete(r.id)
-                  setUndone({ id: r.id, title: r.title })
-                  if (open === r.id) setOpen(null)
-                  load()
-                }}
                 onRestore={async () => {
                   await Api.Restore(r.id)
                   load()
@@ -261,6 +256,43 @@ export default function Workspace({
       )}
     </motion.div>
   )
+
+  const bin = async (id: number, title: string) => {
+    await Api.Delete(id)
+    setUndone({ id, title })
+    if (open === id) setOpen(null)
+    load()
+  }
+  const tools: (Act | false)[] = [
+    !binned &&
+      backlog > 0 && {
+        label: t("Обробити всі"),
+        Icon: Zap,
+        count: backlog,
+        onClick: () => Api.RushAll().then(load, (e) => setProblem(why(e))),
+      },
+    {
+      label: t("Кошик"),
+      Icon: ArchiveRestore,
+      on: binned,
+      onClick: () => setBinned((b) => !b),
+    },
+    binned &&
+      shown.length > 0 && {
+        label: t("Спорожнити"),
+        Icon: Trash,
+        danger: true,
+        onClick: () => setConfirmBin(true),
+      },
+    {
+      label: t("Додати файл"),
+      Icon: FilePlus2,
+      onClick: () =>
+        pickFile().then(
+          (path) => void (path && Api.Import(path).then(load, (e) => setProblem(why(e)))),
+        ),
+    },
+  ]
 
   return (
     <div
@@ -289,47 +321,7 @@ export default function Workspace({
             {range[0]} — {range[1]} ✕
           </button>
         )}
-        {!binned && backlog > 0 && (
-          <Verb
-            onClick={async () => {
-              try {
-                await Api.RushAll()
-                load()
-              } catch (e) {
-                setProblem(why(e))
-              }
-            }}
-            Icon={Zap}
-          >
-            {t("Обробити всі")}
-            <span className="tabular-nums">{backlog}</span>
-          </Verb>
-        )}
-        <Verb on={binned} onClick={() => setBinned((b) => !b)} Icon={Trash2}>
-          {t("Кошик")}
-        </Verb>
-        {binned && shown.length > 0 && (
-          <Verb
-            onClick={async () => {
-              setConfirmBin(true)
-            }}
-            Icon={Trash}
-          >
-            {t("Спорожнити")}
-          </Verb>
-        )}
-        <Verb
-          onClick={async () => {
-            const path = await pickFile()
-            if (path) {
-              await Api.Import(path)
-              load()
-            }
-          }}
-          Icon={Import}
-        >
-          {t("Додати файл")}
-        </Verb>
+        {narrow && !reading && <Tools acts={tools} />}
       </Head>
 
       <Timeline
@@ -399,12 +391,15 @@ export default function Workspace({
                 setListOpen(narrow)
               }}
               onBack={() => setOpen(null)}
+              onBin={(title) => bin(open, title)}
+              tools={tools}
               onChanged={load}
             />
           ) : project !== null ? (
             <Project
               id={project}
               groups={groups}
+              tools={tools}
               topic={topic}
               onTopic={(x) => {
                 setTopic(topic && same(topic, x) ? null : x)
@@ -417,7 +412,7 @@ export default function Workspace({
               }}
             />
           ) : (
-            <Empty />
+            <Empty tools={tools} />
           )}
         </motion.div>
       </div>
@@ -608,7 +603,6 @@ function Row({
   onOpen,
   onLift,
   onFile,
-  onDelete,
   onRestore,
 }: {
   recording: Recording
@@ -620,7 +614,6 @@ function Row({
   onOpen: () => void
   onLift: (e: React.PointerEvent) => void
   onFile: (group: number) => void
-  onDelete: () => void
   onRestore: () => void
 }) {
   const busy = recording.status !== "done" && recording.status !== "failed"
@@ -637,6 +630,7 @@ function Row({
           onLift(e)
         }
         data-rec={recording.id}
+        data-on={on || undefined}
         onMouseEnter={() => onLight(recording.id)}
         onMouseLeave={() => onLight(null)}
         className={`meeting-row group relative border-b border-line/40 transition-colors duration-[220ms] ${
@@ -678,17 +672,10 @@ function Row({
               </>
             ) : null}
             {busy && (
-              <span
-                className={`ml-auto shrink-0 pl-1.5 text-accent transition-opacity duration-150 ${binned ? "" : "group-focus-within:opacity-0 group-hover:opacity-0"}`}
-              >
-                {{
-                  done: t("готово"),
-                  failed: t("помилка"),
-                  queued: t("у черзі"),
-                  transcribing: t("розшифрування"),
-                  summarising: t("підсумок"),
-                }[recording.status] ?? recording.status}
-              </span>
+              <Stage
+                status={recording.status}
+                className={`ml-auto shrink-0 transition-opacity duration-150 ${binned ? "" : "group-focus-within:opacity-0 group-hover:opacity-0"}`}
+              />
             )}
           </span>
         </button>
@@ -704,14 +691,11 @@ function Row({
               aria-label={t("Відновити")}
               onClick={onRestore}
             >
-              <Import size={14} />
+              <Undo2 size={14} />
             </button>
           ) : (
-            <span className="row-tools pointer-events-none flex items-center gap-px rounded-md p-0.5 opacity-0 transition-opacity duration-150 group-focus-within:pointer-events-auto group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100">
+            <span className="row-tools pointer-events-none flex items-center rounded-md p-0.5 opacity-0 transition-opacity duration-150 group-focus-within:pointer-events-auto group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100">
               <Filing recording={recording} groups={groups} onFile={onFile} />
-              <Tool onClick={onDelete} title={t("У кошик")} danger>
-                <Trash2 size={12} />
-              </Tool>
             </span>
           )}
         </span>
@@ -723,27 +707,30 @@ function Row({
 const clockOf = (iso: string) =>
   new Date(iso).toLocaleTimeString("uk", { hour: "2-digit", minute: "2-digit" })
 
-function Tool({
-  onClick,
-  title,
-  danger,
-  children,
+function Stage({
+  status,
+  className,
 }: {
-  onClick: () => void
-  title: string
-  danger?: boolean
-  children: React.ReactNode
+  status: Recording["status"]
+  className: string
 }) {
+  const label =
+    status === "transcribing"
+      ? t("Розшифровується")
+      : status === "summarising"
+        ? t("Пишеться підсумок")
+        : t("У черзі")
   return (
-    <button
-      onClick={onClick}
-      title={title}
-      className={`grid size-[22px] place-items-center rounded text-faint transition-colors hover:bg-surface ${
-        danger ? "hover:text-warn" : "hover:text-text"
-      }`}
-    >
-      {children}
-    </button>
+    <svg role="img" aria-label={label} viewBox="0 0 18 14" className={`stage ${status} ${className}`}>
+      <title>{label}</title>
+      {status === "summarising"
+        ? [16, 11, 14].map((w, i) => (
+            <rect key={i} x="1" y={1.5 + i * 4.5} width={w} height="2" rx="1" style={{ ["--i" as string]: i }} />
+          ))
+        : [5, 9, 13, 8, 4].map((h, i) => (
+            <rect key={i} x={1 + i * 3.8} y={7 - h / 2} width="2" height={h} rx="1" style={{ ["--i" as string]: i }} />
+          ))}
+    </svg>
   )
 }
 
@@ -774,11 +761,17 @@ function NameProject({
   )
 }
 
-function Empty() {
+function Empty({ tools }: { tools: (Act | false)[] }) {
   return (
-    <div className="grid h-full place-content-center gap-2 px-8 text-center text-[11.5px] leading-relaxed text-faint">
-      <p>{t("Оберіть запис ліворуч, щоб прочитати його.")}</p>
-      <p>{t("Проєкт унизу — щоб побачити, як він стоїть.")}</p>
+    <div className="flex h-full flex-col">
+      <header className="reader-toolbar">
+        <span className="toolbar-spacer" />
+        <Tools acts={tools} />
+      </header>
+      <div className="grid flex-1 place-content-center gap-2 px-8 text-center text-[11.5px] leading-relaxed text-faint">
+        <p>{t("Оберіть запис ліворуч, щоб прочитати його.")}</p>
+        <p>{t("Проєкт унизу — щоб побачити, як він стоїть.")}</p>
+      </div>
     </div>
   )
 }

@@ -1,3 +1,7 @@
+import { useEffect, useRef, useState } from "react"
+import { MoreHorizontal } from "lucide-react"
+import { t } from "../i18n"
+
 /**
  * The bar every screen starts with.
  *
@@ -29,30 +33,83 @@ export default function Head({
   )
 }
 
-/**
- * A control in a screen bar: quiet until wanted, and lit while it is on.
- * Shared for the same reason the bar is — there were four of these too.
- */
-export function Verb({
-  on,
-  onClick,
-  Icon,
-  children,
-}: {
-  on?: boolean
-  onClick: () => void
+export type Act = {
+  label: string
   Icon: React.ComponentType<{ size?: number }>
-  children?: React.ReactNode
-}) {
+  onClick: () => void
+  on?: boolean
+  danger?: boolean
+  count?: number
+  dot?: boolean
+}
+
+export function Tools({ acts }: { acts: (Act | "|" | false | undefined)[] }) {
+  const [open, setOpen] = useState(false)
+  const box = useRef<HTMLDivElement>(null)
+  const shown = acts.filter((a): a is Act | "|" => !!a)
+  useEffect(() => {
+    if (!open) return
+    const away = (e: Event) =>
+      (e instanceof KeyboardEvent ? e.key === "Escape" : !box.current?.contains(e.target as Node)) &&
+      setOpen(false)
+    document.addEventListener("pointerdown", away)
+    document.addEventListener("keydown", away)
+    return () => {
+      document.removeEventListener("pointerdown", away)
+      document.removeEventListener("keydown", away)
+    }
+  }, [open])
   return (
-    <button
-      onClick={onClick}
-      className={`flex items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-1 text-[10.5px] transition-colors ${
-        on ? "bg-raised text-text" : "text-faint hover:bg-raised hover:text-text"
-      }`}
-    >
-      <Icon size={12} />
-      {children}
-    </button>
+    <div ref={box} className="tools">
+      {shown.map((a, i) =>
+        a === "|" ? (
+          <i key={i} className="tools-rule" />
+        ) : (
+          <button
+            key={a.label}
+            className={`ui-icon tool ${a.danger ? "danger" : ""}`}
+            aria-label={a.label}
+            title={a.label}
+            aria-pressed={a.on}
+            onClick={a.onClick}
+          >
+            <a.Icon size={15} />
+            {a.count ? <b>{a.count}</b> : null}
+            {a.dot && <s />}
+          </button>
+        ),
+      )}
+      <button
+        className="ui-icon tools-more"
+        aria-label={t("Дії")}
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
+        <MoreHorizontal size={17} />
+      </button>
+      {open && (
+        <div className="reader-menu">
+          {shown.map((a, i) =>
+            a === "|" ? (
+              <hr key={i} />
+            ) : (
+              <button
+                key={a.label}
+                aria-pressed={a.on}
+                className={a.danger ? "danger" : ""}
+                onClick={() => {
+                  setOpen(false)
+                  a.onClick()
+                }}
+              >
+                <a.Icon size={14} />
+                {a.label}
+                {a.count ? <small>{a.count}</small> : null}
+              </button>
+            ),
+          )}
+        </div>
+      )}
+    </div>
   )
 }

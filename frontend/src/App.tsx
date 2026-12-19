@@ -50,6 +50,20 @@ export default function App() {
 
   const working = setup?.stage === "ready"
 
+  useEffect(() => {
+    const light = (e: PointerEvent) => {
+      const card = (e.target as Element).closest?.<HTMLElement>(
+        ".streams > article, .memo, .meeting-peek, .floating-audio",
+      )
+      const box = card?.getBoundingClientRect()
+      if (!card || !box) return
+      card.style.setProperty("--mx", `${e.clientX - box.left}px`)
+      card.style.setProperty("--my", `${e.clientY - box.top}px`)
+    }
+    window.addEventListener("pointermove", light)
+    return () => window.removeEventListener("pointermove", light)
+  }, [])
+
   // ⌘1..6 and ⌘, move between screens; the palette owns ⌘K. Every rail
   // button carries its own shortcut in the tooltip.
   useEffect(() => {
@@ -97,7 +111,7 @@ export default function App() {
   }
 
   return (
-    <div className="flex h-full flex-col bg-ink/80">
+    <div className="app-root flex h-full flex-col">
       {/* The title bar was forty-two pixels of nothing but the traffic lights.
           The one line that reaches anything in the app lives there now, which is
           how a command palette exists here without a panel thrown over the

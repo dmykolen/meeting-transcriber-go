@@ -24,6 +24,7 @@ import {
 import NotesDeck from "../components/NotesDeck"
 import TopicCloud from "../components/TopicCloud"
 import Paint from "../components/Paint"
+import { Tools, type Act } from "../components/Head"
 import { colourOf, picked, tone } from "../colours"
 import { locale, t, tr } from "../i18n"
 
@@ -31,6 +32,7 @@ import { locale, t, tr } from "../i18n"
 export default function Project({
   id,
   groups,
+  tools,
   onChanged,
   onOpen,
   topic,
@@ -38,6 +40,7 @@ export default function Project({
 }: {
   id: number
   groups: Group[]
+  tools: (Act | false)[]
   onChanged: () => void
   onOpen: (recording: number, at?: number) => void
   /** The topic the meetings list is narrowed to, and what pressing one does. */
@@ -207,6 +210,7 @@ export default function Project({
         >
           {t("+ Порядок денний")}
         </button>
+        <Tools acts={["|", ...tools]} />
       </header>
       {problem && (
         <p className="reader-error" role="alert">
@@ -345,7 +349,7 @@ export default function Project({
                   {brief.streams.length}
                 </span>
               </h3>
-              <div className="grid items-start gap-3 @min-[820px]/proj:grid-cols-2">
+              <div className="streams">
                 {brief.streams.map((s) => {
                   const key = s.lines.map((i) => line.get(i)).filter((x) => !!x)
                   const rest = open(s.name).filter((x) => !s.lines.includes(x.item))
