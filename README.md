@@ -108,7 +108,7 @@ project state. See [MCP access](#mcp-access).
 | Today and Tasks | A recent briefing, open and overdue work, recurring questions |
 | Projects | A living status per project, with links back to each meeting |
 | Search and Ask | Local keyword search, search by meaning, answers with sources |
-| Schedule | Transcribe right after a recording, at a set time, or when nobody is using the Mac; **Transcribe now** puts one meeting first |
+| Schedule | Transcribe right after a recording, at a set time, or when nobody is using the Mac; **Transcribe now** puts one meeting first, **Process all** starts every one waiting; how many processor threads it takes is a setting |
 | Retention | Audio expires after a set number of days; transcripts, summaries and notes stay |
 | MCP | Read-only access to meetings, transcripts, notes, projects, tasks, briefings and people |
 | Interface | English or Ukrainian, switched in Settings |

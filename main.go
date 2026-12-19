@@ -11,7 +11,6 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
-	"runtime"
 	"runtime/debug"
 	"strings"
 	"sync"
@@ -169,7 +168,7 @@ func run(out io.Writer) error {
 		}
 		e, err := engine.Open(home.Models(dir), engine.Options{
 			Language:    cfg.Spoken(),
-			Threads:     runtime.NumCPU(),
+			Threads:     meetings.Settings().Threads,
 			Transcriber: cfg.Transcriber,
 		})
 		setup.Loaded(err)
@@ -180,6 +179,7 @@ func run(out io.Writer) error {
 		defer e.Close()
 		slog.Info("models ready", "transcriber", cfg.Transcriber)
 		lib.Use(e)
+		lib.Threads(meetings.Settings().Threads)
 
 		// The listener shares loaded models and still runs beside the queue.
 		ears := listen.New(home.Recordings(dir),

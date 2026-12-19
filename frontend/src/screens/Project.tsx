@@ -448,7 +448,7 @@ export default function Project({
                   {r.title}
                 </span>
                 <span className="shrink-0 text-[10px] tabular-nums text-faint">
-                  {length(r.duration)}
+                  {r.duration > 0 && length(r.duration)}
                 </span>
               </button>
             ))}

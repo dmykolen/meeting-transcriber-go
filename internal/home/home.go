@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"time"
@@ -48,6 +49,7 @@ type Config struct {
 	Summarise Choice `toml:"summarise"`
 	Density string `toml:"density"`
 	Transcriber string `toml:"transcriber"`
+	Threads     int    `toml:"threads"`
 	UILanguage  string `toml:"ui_language"` // "uk" or "en", the interface's own language
 	Me string `toml:"me"`
 	Listen Listen `toml:"listen"`
@@ -217,6 +219,9 @@ func Load(dir string) (Config, error) {
 	if !slices.Contains(UILanguages, cfg.UILanguage) {
 		cfg.UILanguage = Defaults().UILanguage
 	}
+	if cfg.Threads < 0 || cfg.Threads > runtime.NumCPU() {
+		cfg.Threads = Defaults().Threads
+	}
 	return cfg, nil
 }
 
@@ -254,6 +259,8 @@ func write(path string, cfg Config) error {
 #               speech, more accurate on Ukrainian — but it picks the language
 #               itself and cannot be told, and on a meeting recorded through a
 #               room it found half the words Whisper did.
+# threads       how many processor threads a recording's processing may use;
+#               0 lets the app choose. Fewer leaves the machine freer.
 # [listen]      when a recording starts and stops on its own.
 # [keep]        audio_days = 0 keeps recordings for ever.
 # [ai]          provider "openai", "copilot" (your GitHub Copilot) or "local"

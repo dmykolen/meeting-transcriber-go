@@ -87,6 +87,10 @@ export function AskKnowledge(question: string): $CancellablePromise<$models.Know
     });
 }
 
+export function Backlog(): $CancellablePromise<number> {
+    return $Call.ByID(3915928895);
+}
+
 /**
  * Bin lists recordings currently in the bin.
  */
@@ -490,6 +494,10 @@ export function Rhythm(days: number): $CancellablePromise<store$0.Rhythm | null>
  */
 export function Rush(id: number): $CancellablePromise<void> {
     return $Call.ByID(600156654, id);
+}
+
+export function RushAll(): $CancellablePromise<number> {
+    return $Call.ByID(1757171581);
 }
 
 /**

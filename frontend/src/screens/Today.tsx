@@ -204,7 +204,8 @@ export default function Today({
                       {m.title}
                     </span>
                     <span className="shrink-0 text-[11px] tabular-nums text-faint">
-                      {length(m.duration)} · {when(m.started)}
+                      {m.duration > 0 && `${length(m.duration)} · `}
+                      {when(m.started)}
                     </span>
                   </button>
                 ))}

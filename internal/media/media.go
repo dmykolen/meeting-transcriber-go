@@ -12,6 +12,8 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+
+	gowav "github.com/go-audio/wav"
 )
 
 // Rate is the canonical downstream sample rate.
@@ -99,6 +101,19 @@ func Decode(path string) ([]float32, error) {
 		failed = append(failed, decode.name+": "+trim(err.Error()))
 	}
 	return nil, fmt.Errorf("%s could not be read (%s)", filepath.Base(path), strings.Join(failed, "; "))
+}
+
+func Length(path string) float64 {
+	f, err := os.Open(path)
+	if err != nil {
+		return 0
+	}
+	defer f.Close()
+	d := gowav.NewDecoder(f)
+	if d.FwdToPCM() != nil || d.AvgBytesPerSec == 0 {
+		return 0
+	}
+	return float64(d.PCMLen()) / float64(d.AvgBytesPerSec)
 }
 
 // trim keeps decoder errors short enough for the UI.

@@ -4,7 +4,10 @@ package engine
 import (
 	"errors"
 	"fmt"
+	"log/slog"
+	"runtime"
 	"sync"
+	"sync/atomic"
 )
 
 // Turn is one transcript row.
@@ -36,9 +39,10 @@ type Options struct {
 // Engine holds the loaded models for the life of the process.
 type Engine struct {
 	models string
-	opts   Options
+	want   atomic.Int64
 
 	mu       sync.Mutex // native handles below are not reentrant
+	opts     Options
 	asr      Transcriber
 	speakers *speakers
 	voices   *voices
@@ -50,12 +54,15 @@ type Transcriber interface {
 	close() error
 }
 
+func Auto() int { return max(1, runtime.NumCPU()/2) }
+
 // Open loads the configured models from disk.
 func Open(modelsDir string, opts Options) (*Engine, error) {
 	if opts.Threads <= 0 {
-		opts.Threads = 8
+		opts.Threads = Auto()
 	}
 	e := &Engine{models: modelsDir, opts: opts}
+	e.want.Store(int64(opts.Threads))
 
 	var err error
 	if opts.Transcriber == Parakeet {
@@ -78,10 +85,38 @@ func Open(modelsDir string, opts Options) (*Engine, error) {
 	return e, nil
 }
 
+func (e *Engine) Threads(n int) {
+	if n <= 0 {
+		n = Auto()
+	}
+	e.want.Store(int64(n))
+}
+
+func (e *Engine) retune() {
+	n := int(e.want.Load())
+	if n == e.opts.Threads {
+		return
+	}
+	next := e.opts
+	next.Threads = n
+	fresh, err := Open(e.models, next)
+	if err != nil {
+		slog.Warn("the models keep their threads", "threads", e.opts.Threads, "err", err)
+		e.want.Store(int64(e.opts.Threads))
+		return
+	}
+	if err := errors.Join(e.asr.close(), e.speakers.close(), e.voices.close()); err != nil {
+		slog.Warn("the models with the old threads did not close cleanly", "err", err)
+	}
+	e.opts, e.asr, e.speakers, e.voices = next, fresh.asr, fresh.speakers, fresh.voices
+	slog.Info("models reopened", "threads", n)
+}
+
 // Transcribe returns timed text without speakers.
 func (e *Engine) Transcribe(samples []float32) ([]Turn, error) {
 	e.mu.Lock()
 	defer e.mu.Unlock()
+	e.retune()
 	return e.asr.transcribe(samples)
 }
 
@@ -89,6 +124,7 @@ func (e *Engine) Transcribe(samples []float32) ([]Turn, error) {
 func (e *Engine) Diarize(samples []float32) ([]Span, error) {
 	e.mu.Lock()
 	defer e.mu.Unlock()
+	e.retune()
 	return e.speakers.diarize(samples)
 }
 
@@ -119,6 +155,7 @@ func (e *Engine) Run(heard, apart []float32) (Result, error) {
 func (e *Engine) Print(samples []float32) []float32 {
 	e.mu.Lock()
 	defer e.mu.Unlock()
+	e.retune()
 	return e.voices.print(samples)
 }
 

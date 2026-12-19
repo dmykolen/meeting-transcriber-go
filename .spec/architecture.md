@@ -101,6 +101,10 @@ decide when queued recordings run — after each one, at a time of day, or when
 the computer is free (`idle_darwin.go` and `idle_windows.go` in
 `internal/library`) — and a recording asked for
 by hand, or a note dictated with the Note button, goes next regardless.
+"Process all" asks for every waiting recording at once (`Library.RushAll`).
+The settings also give the models' processor threads, half the logical
+processors unless set (`engine.Auto`); a change reopens the models before
+their next use (`Engine.Threads`).
 
 ## Storage
 

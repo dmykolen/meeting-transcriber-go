@@ -28,6 +28,8 @@ func (f *fakeEngine) Run(_, _ []float32) (engine.Result, error) {
 	return engine.Result{Turns: f.turns, Voices: f.voices}, f.err
 }
 
+func (f *fakeEngine) Threads(int) {}
+
 func (f *fakeEngine) Solo(_ []float32, who string) (engine.Result, error) {
 	f.calls++
 	f.solo = true

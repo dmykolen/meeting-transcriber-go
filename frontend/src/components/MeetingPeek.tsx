@@ -68,7 +68,7 @@ export default function MeetingPeek({
               <header>
                 <AudioLines size={14} />
                 <span>{t("Швидкий перегляд")}</span>
-                <small>{length(recording.duration)}</small>
+                {recording.duration > 0 && <small>{length(recording.duration)}</small>}
               </header>
               <h3>{recording.title}</h3>
               <p>

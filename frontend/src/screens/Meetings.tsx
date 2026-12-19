@@ -7,6 +7,7 @@ import {
   Mic,
   Trash,
   Trash2,
+  Zap,
 } from "lucide-react"
 import {
   Meetings as Api,
@@ -72,6 +73,7 @@ export default function Workspace({
   const [marks, setMarks] = useState<Mark[]>([])
   const [groups, setGroups] = useState<Group[]>([])
   const [live, setLive] = useState<Listening | null>(null)
+  const [backlog, setBacklog] = useState(0)
 
   const [range, setRange] = useState<[string, string] | null>(null)
   /** A topic the list is narrowed to, as the summaries spell it. */
@@ -115,6 +117,7 @@ export default function Workspace({
     }
     Api.Groups().then((g) => setGroups((g as Group[]) ?? []))
     Api.Span(365).then((m) => setMarks((m as Mark[]) ?? []))
+    Api.Backlog().then(setBacklog)
   }, [binned])
 
   useEffect(() => {
@@ -285,6 +288,22 @@ export default function Workspace({
           >
             {range[0]} — {range[1]} ✕
           </button>
+        )}
+        {!binned && backlog > 0 && (
+          <Verb
+            onClick={async () => {
+              try {
+                await Api.RushAll()
+                load()
+              } catch (e) {
+                setProblem(why(e))
+              }
+            }}
+            Icon={Zap}
+          >
+            {t("Обробити всі")}
+            <span className="tabular-nums">{backlog}</span>
+          </Verb>
         )}
         <Verb on={binned} onClick={() => setBinned((b) => !b)} Icon={Trash2}>
           {t("Кошик")}
@@ -620,15 +639,13 @@ function Row({
         data-rec={recording.id}
         onMouseEnter={() => onLight(recording.id)}
         onMouseLeave={() => onLight(null)}
-        // Reserved action width keeps the title still as controls reveal.
-        className={`meeting-row group grid grid-cols-[minmax(0,1fr)_56px] border-b border-line/40 transition-[grid-template-columns,background-color] duration-[220ms] ease-[cubic-bezier(.22,1,.36,1)] ${
-          binned ? "" : ""
-        } ${on ? "bg-raised/60" : lit ? "bg-raised/35" : "hover:bg-raised/25"}`}
+        className={`meeting-row group relative border-b border-line/40 transition-colors duration-[220ms] ${
+          on ? "bg-raised/60" : lit ? "bg-raised/35" : "hover:bg-raised/25"
+        }`}
       >
         <button
           onClick={onOpen}
-          disabled={false}
-          className="block w-full px-4 py-2.5 text-left disabled:cursor-default"
+          className={`flex h-full w-full flex-col justify-center py-[7px] pl-2.5 text-left ${binned ? "pr-10" : "pr-2.5"}`}
         >
           <span className="flex items-start gap-2">
             <Kind
@@ -646,19 +663,11 @@ function Row({
           </span>
           <span className="mt-1 flex items-center gap-1.5 truncate pl-[19px] text-[9px] text-faint">
             <span className="tabular-nums">{clockOf(recording.started)}</span>
-            <span>·</span>
-            <span className="tabular-nums">{length(recording.duration)}</span>
-            {busy && (
-              <span className="text-accent">
-                ·{" "}
-                {{
-                  done: t("готово"),
-                  failed: t("помилка"),
-                  queued: t("у черзі"),
-                  transcribing: t("розшифрування"),
-                  summarising: t("підсумок"),
-                }[recording.status] ?? recording.status}
-              </span>
+            {recording.duration > 0 && (
+              <>
+                <span>·</span>
+                <span className="tabular-nums">{length(recording.duration)}</span>
+              </>
             )}
             {recording.speakers?.length ? (
               <>
@@ -668,22 +677,37 @@ function Row({
                 </span>
               </>
             ) : null}
+            {busy && (
+              <span
+                className={`ml-auto shrink-0 pl-1.5 text-accent transition-opacity duration-150 ${binned ? "" : "group-focus-within:opacity-0 group-hover:opacity-0"}`}
+              >
+                {{
+                  done: t("готово"),
+                  failed: t("помилка"),
+                  queued: t("у черзі"),
+                  transcribing: t("розшифрування"),
+                  summarising: t("підсумок"),
+                }[recording.status] ?? recording.status}
+              </span>
+            )}
           </span>
         </button>
 
-        <span className="overflow-hidden" data-row-action>
-          {binned && (
+        <span
+          data-row-action
+          className="pointer-events-none absolute inset-y-0 right-1.5 flex items-center"
+        >
+          {binned ? (
             <button
-              className="ui-icon"
+              className="ui-icon pointer-events-auto"
               title={t("Відновити")}
               aria-label={t("Відновити")}
               onClick={onRestore}
             >
               <Import size={14} />
             </button>
-          )}
-          {!binned && (
-            <span className="flex h-full items-center gap-px pr-2 opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100">
+          ) : (
+            <span className="row-tools pointer-events-none flex items-center gap-px rounded-md p-0.5 opacity-0 transition-opacity duration-150 group-focus-within:pointer-events-auto group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100">
               <Filing recording={recording} groups={groups} onFile={onFile} />
               <Tool onClick={onDelete} title={t("У кошик")} danger>
                 <Trash2 size={12} />

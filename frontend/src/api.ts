@@ -398,6 +398,9 @@ export type Settings = {
   /** After each recording, at a time of day, or when the Mac is free. */
   transcribe: "after" | "at" | "idle"
   transcribeAt: string
+  threads: number
+  auto: number
+  cores: number
   /** The language of the interface itself. */
   uiLanguage: "uk" | "en"
   folder: string

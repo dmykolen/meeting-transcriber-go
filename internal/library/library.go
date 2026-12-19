@@ -25,6 +25,7 @@ import (
 type Engine interface {
 	Run(heard, apart []float32) (engine.Result, error)
 	Solo(samples []float32, who string) (engine.Result, error)
+	Threads(n int)
 }
 
 // Me is the provisional label for the laptop owner.
@@ -117,6 +118,34 @@ func (l *Library) Rush(id int64) error {
 	l.mu.Unlock()
 	l.Wake()
 	return nil
+}
+
+func (l *Library) Backlog() ([]int64, error) {
+	recent, err := l.db.Recent(200)
+	if err != nil {
+		return nil, err
+	}
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	var ids []int64
+	for _, r := range slices.Backward(recent) {
+		if r.Status == store.Queued && !slices.Contains(l.rush, r.ID) {
+			ids = append(ids, r.ID)
+		}
+	}
+	return ids, nil
+}
+
+func (l *Library) RushAll() (int, error) {
+	ids, err := l.Backlog()
+	if err != nil {
+		return 0, err
+	}
+	l.mu.Lock()
+	l.rush = append(l.rush, ids...)
+	l.mu.Unlock()
+	l.Wake()
+	return len(ids), nil
 }
 
 // Waiting says why a queued recording is not being processed, in a word the
@@ -216,6 +245,12 @@ func (l *Library) Use(e Engine) {
 	l.Wake()
 }
 
+func (l *Library) Threads(n int) {
+	if e := l.ready(); e != nil {
+		e.Threads(n)
+	}
+}
+
 func (l *Library) ready() Engine {
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -228,10 +263,11 @@ func (l *Library) Add(kind store.Kind, audio string, started time.Time, title st
 		title = filepath.Base(audio)
 	}
 	r, err := l.db.Add(store.Recording{
-		Kind:    kind,
-		Title:   title,
-		Audio:   filepath.Base(audio),
-		Started: started,
+		Kind:     kind,
+		Title:    title,
+		Audio:    filepath.Base(audio),
+		Started:  started,
+		Duration: media.Length(filepath.Join(l.dir, filepath.Base(audio))),
 	})
 	if err == nil {
 		l.Wake()

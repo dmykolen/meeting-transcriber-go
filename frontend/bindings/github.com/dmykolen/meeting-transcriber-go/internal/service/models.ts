@@ -452,6 +452,9 @@ export class Settings {
      * "uk" or "en"
      */
     "uiLanguage": string;
+    "threads": number;
+    "auto": number;
+    "cores": number;
     "folder": string;
 
     /** Creates a new Settings instance. */
@@ -515,6 +518,15 @@ export class Settings {
         }
         if (!("uiLanguage" in $$source)) {
             this["uiLanguage"] = "";
+        }
+        if (!("threads" in $$source)) {
+            this["threads"] = 0;
+        }
+        if (!("auto" in $$source)) {
+            this["auto"] = 0;
+        }
+        if (!("cores" in $$source)) {
+            this["cores"] = 0;
         }
         if (!("folder" in $$source)) {
             this["folder"] = "";

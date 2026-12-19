@@ -2,6 +2,7 @@ package service
 
 import (
 	"path/filepath"
+	"runtime"
 	"testing"
 	"time"
 
@@ -96,5 +97,24 @@ func TestOnlyALanguageTheInterfaceHasIsSaved(t *testing.T) {
 	}
 	if back, _ := home.Load(m.dir); back.UILanguage != "en" {
 		t.Fatalf("ui_language on disk is %q", back.UILanguage)
+	}
+}
+
+func TestThreadsAreOnesTheMachineHas(t *testing.T) {
+	m := settled(t)
+	for _, n := range []int{-1, runtime.NumCPU() + 1} {
+		s := m.Settings()
+		s.Threads = n
+		if err := m.SaveSettings(s); err == nil {
+			t.Fatalf("%d threads were saved", n)
+		}
+	}
+	s := m.Settings()
+	s.Threads = 1
+	if err := m.SaveSettings(s); err != nil {
+		t.Fatal(err)
+	}
+	if back, _ := home.Load(m.dir); back.Threads != 1 {
+		t.Fatalf("threads on disk are %d, want 1", back.Threads)
 	}
 }

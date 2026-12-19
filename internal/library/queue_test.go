@@ -2,6 +2,9 @@ package library
 
 import (
 	"context"
+	"os"
+	"path/filepath"
+	"slices"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -177,5 +180,52 @@ func TestEveryWaitHasAName(t *testing.T) {
 	lib.Wait(func() bool { return false })
 	if why, _ := lib.Waiting(r, morning); why != "turn" {
 		t.Fatalf("with nothing in the way it waits for %q", why)
+	}
+}
+
+func TestAQueuedRecordingKnowsHowLongItIs(t *testing.T) {
+	lib, db, dir := setup(t, &fakeEngine{})
+	silence(t, dir, "a.wav", 90)
+	if err := os.WriteFile(filepath.Join(dir, "b.m4a"), []byte("not a wav"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for name, want := range map[string]float64{"a.wav": 90, "b.m4a": 0} {
+		r, err := lib.Add(store.Meeting, name, morning, "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got, _ := db.Get(r.ID); got.Duration != want {
+			t.Fatalf("queued %s is %v s long, want %v", name, got.Duration, want)
+		}
+	}
+}
+
+func TestProcessAllTakesTheBacklogOldestFirstWhateverTheSchedule(t *testing.T) {
+	lib, db, dir := setup(t, &fakeEngine{})
+	lib.Schedule("at", "19:00")
+	oldest := queued(t, lib, dir, "oldest.wav", morning)
+	middle := queued(t, lib, dir, "middle.wav", morning.Add(time.Hour))
+	asked := queued(t, lib, dir, "asked.wav", morning.Add(2*time.Hour))
+	done := queued(t, lib, dir, "done.wav", morning.Add(-time.Hour))
+	db.Progress(done.ID, store.Done, 1)
+	if err := lib.Rush(asked.ID); err != nil {
+		t.Fatal(err)
+	}
+
+	if ids, _ := lib.Backlog(); !slices.Equal(ids, []int64{oldest.ID, middle.ID}) {
+		t.Fatalf("backlog %v, want the two nobody asked for, oldest first", ids)
+	}
+	if n, err := lib.RushAll(); err != nil || n != 2 {
+		t.Fatalf("RushAll asked for %d, %v; want 2", n, err)
+	}
+	if ids, _ := lib.Backlog(); len(ids) != 0 {
+		t.Fatalf("the backlog still holds %v", ids)
+	}
+	noon := morning.Add(3 * time.Hour)
+	for _, want := range []store.Recording{oldest, middle, asked} {
+		if id, ok := lib.next(noon); !ok || id != want.ID {
+			t.Fatalf("at noon next() = %d, %v; want %d, ahead of the 19:00 schedule", id, ok, want.ID)
+		}
+		db.Progress(want.ID, store.Done, 1)
 	}
 }

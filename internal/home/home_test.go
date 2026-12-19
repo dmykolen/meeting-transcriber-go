@@ -1,8 +1,10 @@
 package home
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 )
 
@@ -64,6 +66,17 @@ func TestAScheduleThisBuildCannotReadTranscribesAfterEachRecording(t *testing.T)
 	}
 	if cfg.Queue != Defaults().Queue {
 		t.Fatalf("queue = %+v, want the defaults", cfg.Queue)
+	}
+}
+
+func TestThreadsThisMachineDoesNotHaveLetTheAppChoose(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "config.toml"),
+		[]byte(fmt.Sprintf("threads = %d\n", runtime.NumCPU()+1)), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if cfg, err := Load(dir); err != nil || cfg.Threads != 0 {
+		t.Fatalf("threads = %d, %v; want 0, the app's choice", cfg.Threads, err)
 	}
 }
 

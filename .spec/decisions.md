@@ -222,8 +222,27 @@ owner confirms by ear, kept in `exp/truth/`; it has not been started.
   second instead of every 30: the wake a finished recording sends arrived while
   the recorder still said it was recording, and the note waited up to half a
   minute (`TestADictatedNoteIsTakenWithinSecondsOfStopping`).
+- "Process all" in the Library header asks for every queued recording nobody
+  has asked for yet (`Library.RushAll`), as "Transcribe now" asks for one: the
+  queue takes them oldest first, still after a job in flight and after a live
+  recording, and the request lives in memory. The button counts them
+  (`Library.Backlog`) and goes once all are asked for. A recording asked for
+  says it goes "ahead of the schedule, when its turn comes", not "next": after
+  "Process all" only one of them is.
 - Every queued recording shows why it waits: models, a recording, the hour,
   somebody at the Mac, other work, or its turn.
+- A queued recording shows its length: the WAV header gives it when the
+  recording is filed (`media.Length`). Before, the length was written only with
+  the transcript, and every queued row read "under a minute". A file that is
+  not a WAV is measured when decoded and shows no length until then.
+- The models use half the logical processors unless Settings gives a number
+  (`engine.Auto`; "Processor threads", `threads` in `config.toml`). Whisper runs
+  on the GPU through Metal and the thread count does not change it; the speaker
+  models run on the processor and set both the load and most of the time. On an
+  M3 Max (16 logical processors), two meetings of 13 and 30 minutes
+  (`exp/27_threads`): all 16 threads, the old setting, took 65 s and 131 s and
+  kept 11 cores busy; 8 took 43 s and 90 s with 5.5. A change reaches the
+  models without a restart: they are reopened with it before their next use.
 - Silence or a meeting with no words is a valid finished result.
 - A transcription result remains useful when diarization fails.
 - One failed job must not stop future jobs.
@@ -247,7 +266,10 @@ owner confirms by ear, kept in `exp/truth/`; it has not been started.
 - The app is a workspace, not a dashboard.
 - The timeline, recording list, reader, and project dock stay spatially related.
 - Library opens a meeting in place; other screens return to their origin.
-- Destructive actions use bin + undo and reserve their layout space.
+- Destructive actions use bin + undo and reserve their layout space, except in
+  the Library list: there a row's controls float over the end of its text
+  while it is pointed at or focused. A column kept for them stood empty beside
+  every title and wrapped it early (owner, 2026-12-18).
 - Every wait has a visible state.
 - Motion explains navigation or state and respects reduced motion.
 - A summary asked for by hand keeps being written while another meeting or

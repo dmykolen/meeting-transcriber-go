@@ -16,6 +16,7 @@ import (
 	"time"
 	"unicode"
 
+	"github.com/dmykolen/meeting-transcriber-go/internal/engine"
 	"github.com/dmykolen/meeting-transcriber-go/internal/home"
 	"github.com/dmykolen/meeting-transcriber-go/internal/library"
 	"github.com/dmykolen/meeting-transcriber-go/internal/listen"
@@ -235,6 +236,13 @@ func (m *Meetings) Open(id int64) (*Meeting, error) {
 
 // Rush transcribes one queued recording next, whatever the schedule says.
 func (m *Meetings) Rush(id int64) error { return m.lib.Rush(id) }
+
+func (m *Meetings) Backlog() (int, error) {
+	ids, err := m.lib.Backlog()
+	return len(ids), err
+}
+
+func (m *Meetings) RushAll() (int, error) { return m.lib.RushAll() }
 
 // Search finds passages across every transcript.
 func (m *Meetings) Search(query string) ([]store.Hit, error) {
@@ -658,6 +666,9 @@ type Settings struct {
 	Transcribe   string `json:"transcribe"`   // "after", "at" or "idle"
 	TranscribeAt string `json:"transcribeAt"` // "19:00", for "at"
 	UILanguage   string `json:"uiLanguage"`   // "uk" or "en"
+	Threads      int    `json:"threads"`
+	Auto         int    `json:"auto"`
+	Cores        int    `json:"cores"`
 
 	Folder string `json:"folder"`
 }
@@ -672,6 +683,9 @@ func (m *Meetings) Settings() Settings {
 		Embeddings:    m.config.AI.Embeddings,
 		Transcribe:    m.config.Queue.When,
 		TranscribeAt:  m.config.Queue.At,
+		Threads:       m.config.Threads,
+		Auto:          engine.Auto(),
+		Cores:         runtime.NumCPU(),
 		UILanguage:    m.config.UILanguage,
 		Language:      m.config.Language,
 		OpenAIKey:     m.config.OpenAIKey,
@@ -709,6 +723,9 @@ func (m *Meetings) SaveSettings(s Settings) error {
 	if !slices.Contains(home.UILanguages, s.UILanguage) {
 		return fmt.Errorf("невідома мова інтерфейсу: %q", s.UILanguage)
 	}
+	if s.Threads < 0 || s.Threads > runtime.NumCPU() {
+		return fmt.Errorf("потоків процесора може бути від 1 до %d, а не %d", runtime.NumCPU(), s.Threads)
+	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	before := m.aiInputs()
@@ -717,6 +734,8 @@ func (m *Meetings) SaveSettings(s Settings) error {
 	m.config.Queue = home.Queue{When: s.Transcribe, At: s.TranscribeAt}
 	m.config.UILanguage = s.UILanguage
 	m.lib.Schedule(s.Transcribe, s.TranscribeAt)
+	m.config.Threads = s.Threads
+	m.lib.Threads(s.Threads)
 	m.config.Language = s.Language
 	m.config.OpenAIKey = s.OpenAIKey
 	m.config.OpenAIModel = s.OpenAIModel

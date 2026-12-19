@@ -133,6 +133,32 @@ const recordings: Recording[] = [
     progress: 0,
     turns: 0,
   },
+  {
+    id: 6,
+    kind: "meeting",
+    audio: "sample-6.wav",
+    group: 0,
+    title: "meeting 2026-09-28 18:52.wav",
+    started: new Date(Date.now() - 2.5e6).toISOString(),
+    duration: 1544,
+    language: "",
+    status: "queued",
+    progress: 0,
+    turns: 0,
+  },
+  {
+    id: 7,
+    kind: "meeting",
+    audio: "2026-09-28T19-40-00-Interview.m4a",
+    group: 0,
+    title: "Interview.m4a",
+    started: new Date(Date.now() - 1.2e6).toISOString(),
+    duration: 0,
+    language: "",
+    status: "queued",
+    progress: 0,
+    turns: 0,
+  },
 ]
 // Voice notes as the note prompt writes them: a text in the speaker's voice and
 // dated to-dos, nothing else.
@@ -498,6 +524,13 @@ export const sample = {
   Rush: async (id: number) => {
     rushed.add(id)
   },
+  Backlog: async () =>
+    recordings.filter((r) => r.status === "queued" && !rushed.has(r.id) && !deleted.has(r.id)).length,
+  RushAll: async () => {
+    const asked = recordings.filter((r) => r.status === "queued" && !rushed.has(r.id))
+    asked.forEach((r) => rushed.add(r.id))
+    return asked.length
+  },
   Search: async (q: string) =>
     [
       {
@@ -777,6 +810,9 @@ export const sample = {
     localModel: "",
     transcribe: "at" as const,
     transcribeAt: "19:00",
+    threads: 0,
+    auto: 8,
+    cores: 16,
     uiLanguage: "uk" as const,
     embeddings: "local" as const,
     folder: "/Users/you/MeetingTranscriber",

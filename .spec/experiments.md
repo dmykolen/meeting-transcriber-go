@@ -81,7 +81,9 @@ The current experiment set covers:
 - recurring unnamed voices across meetings (`exp/20_voices`);
 - project documents from summaries (`exp/21_project`) and summary prompts
   (`exp/22_summaries`), both needing a COPY of the owner's database and the
-  configured model.
+  configured model;
+- processor threads for the models: time and busy cores per stage
+  (`exp/27_threads`).
 
 The durable conclusions are in `.spec/decisions.md`; detailed outputs remain in
 `exp/out/`.

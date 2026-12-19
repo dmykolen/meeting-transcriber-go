@@ -414,8 +414,12 @@ export default function Transcript({
               }}
             />
           </label>
-          <span>·</span>
-          <span>{length(meeting.duration)}</span>
+          {meeting.duration > 0 && (
+            <>
+              <span>·</span>
+              <span>{length(meeting.duration)}</span>
+            </>
+          )}
           {filed && (
             <>
               <span>·</span>
@@ -558,7 +562,7 @@ export default function Transcript({
                       "": "",
                       models: t("Почнеться, щойно завантажаться моделі."),
                       recording: t("Почнеться, коли закінчиться поточний запис."),
-                      next: t("Розшифрується наступною."),
+                      next: t("Розшифрується поза розкладом, щойно дійде черга."),
                       user: windows
                   ? t("Почнеться, коли ви 5 хвилин не користуватиметесь комп’ютером.")
                   : t("Почнеться, коли ви 5 хвилин не користуватиметесь Mac."),

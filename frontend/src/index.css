@@ -360,11 +360,15 @@ button:active:not([role="checkbox"]) {
 }
 .meeting-row {
   height: 59px !important;
-  grid-template-columns: minmax(0, 1fr) 54px !important;
 }
 .meeting-row > button {
-  padding: 7px 10px !important;
   min-width: 0;
+}
+.row-tools {
+  background: #141a26;
+  box-shadow:
+    -14px 0 10px -4px #141a26,
+    0 0 0 1px #ffffff0d;
 }
 .meeting-row > button > span:first-child > span {
   font-size: 11px !important;
