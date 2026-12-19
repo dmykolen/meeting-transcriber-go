@@ -361,14 +361,14 @@ func (l *Library) Pending(id int64) bool {
 // then the oldest unfinished one once the schedule lets it through. Due times
 // only grow with the start time, so the oldest is the first due.
 func (l *Library) next(now time.Time) (int64, bool) {
+	l.mu.Lock()
+	rush, summarising := slices.Clone(l.rush), slices.Clone(l.summarising)
+	l.mu.Unlock()
 	recent, err := l.db.Recent(200)
 	if err != nil {
 		slog.Error("cannot read the queue", "err", err)
 		return 0, false
 	}
-	l.mu.Lock()
-	rush, summarising := slices.Clone(l.rush), slices.Clone(l.summarising)
-	l.mu.Unlock()
 	var oldest *store.Recording
 	for i := len(recent) - 1; i >= 0; i-- {
 		switch r := &recent[i]; {
