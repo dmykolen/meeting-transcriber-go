@@ -95,8 +95,11 @@ The left channel is the laptop microphone. The right channel is system audio.
 Channel ownership is used for note/meeting classification, local-speaker
 attribution, echo handling, and far-side diarization.
 
-The queue is single-worker. Active recording prevents the queue from starting a
-new historical job; a job already in flight is not preempted. The settings
+The queue transcribes one recording while it summarises the one before
+(`Library.Run`): one transcription and one summary at a time, summaries in
+queue order. Active recording prevents the queue from starting a new
+transcription; one already in flight, and the summaries of recordings already
+transcribed, go on. The settings
 decide when queued recordings run — after each one, at a time of day, or when
 the computer is free (`idle_darwin.go` and `idle_windows.go` in
 `internal/library`) — and a recording asked for
@@ -167,7 +170,7 @@ progress. The
 title bar holds the command palette and, while anything runs behind the
 screen, the list of that work: summary drafts asked for by hand
 (`frontend/src/drafts.ts`, kept for as long as the window is open) and the
-recording the queue is transcribing or summarising.
+recordings the queue is transcribing and summarising.
 
 The Meetings workspace combines:
 

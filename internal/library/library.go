@@ -50,6 +50,8 @@ type Library struct {
 	occupied func() string // why the Mac is not free for heavy work; see occupied
 	seen     string        // what the last look at the Mac found
 	finished time.Time     // when the last recording was processed
+
+	summarising []int64
 }
 
 // Owner sets the laptop owner's display name.
@@ -285,20 +287,33 @@ func (l *Library) Wake() {
 
 // Run works through the queue until the context is cancelled.
 func (l *Library) Run(ctx context.Context) {
+	summaries, written := make(chan transcript, 1), make(chan struct{})
+	go func() {
+		defer close(written)
+		for s := range summaries {
+			if ctx.Err() == nil {
+				l.finish(s.id, l.summarise(ctx, s.id, s.turns))
+			}
+		}
+	}()
+	defer func() {
+		close(summaries)
+		<-written
+	}()
 	for {
 		for l.ready() != nil && !l.waiting() {
 			id, ok := l.next(time.Now())
 			if !ok {
 				break
 			}
-			if err := l.process(ctx, id); err != nil {
-				slog.Error("recording failed", "id", id, "err", err)
-				_ = l.db.Fail(id, err)
+			if turns, err := l.process(ctx, id); err != nil || turns == nil {
+				l.finish(id, err)
+			} else {
+				l.mu.Lock()
+				l.summarising, l.finished = append(l.summarising, id), time.Now()
+				l.mu.Unlock()
+				summaries <- transcript{id, turns}
 			}
-			l.mu.Lock()
-			l.rush = slices.DeleteFunc(l.rush, func(r int64) bool { return r == id })
-			l.finished = time.Now()
-			l.mu.Unlock()
 			if ctx.Err() != nil {
 				return
 			}
@@ -319,6 +334,29 @@ func (l *Library) Run(ctx context.Context) {
 	}
 }
 
+type transcript struct {
+	id    int64
+	turns []engine.Turn
+}
+
+func (l *Library) finish(id int64, err error) {
+	if err != nil {
+		slog.Error("recording failed", "id", id, "err", err)
+		_ = l.db.Fail(id, err)
+	}
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.rush = slices.DeleteFunc(l.rush, func(r int64) bool { return r == id })
+	l.summarising = slices.DeleteFunc(l.summarising, func(r int64) bool { return r == id })
+	l.finished = time.Now()
+}
+
+func (l *Library) Pending(id int64) bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return slices.Index(l.summarising, id) > 0
+}
+
 // next returns the recording to process at now: one asked for by hand first,
 // then the oldest unfinished one once the schedule lets it through. Due times
 // only grow with the start time, so the oldest is the first due.
@@ -329,12 +367,12 @@ func (l *Library) next(now time.Time) (int64, bool) {
 		return 0, false
 	}
 	l.mu.Lock()
-	rush := slices.Clone(l.rush)
+	rush, summarising := slices.Clone(l.rush), slices.Clone(l.summarising)
 	l.mu.Unlock()
 	var oldest *store.Recording
 	for i := len(recent) - 1; i >= 0; i-- {
 		switch r := &recent[i]; {
-		case r.Status == store.Done || r.Status == store.Failed:
+		case r.Status == store.Done || r.Status == store.Failed || slices.Contains(summarising, r.ID):
 		case slices.Contains(rush, r.ID):
 			return r.ID, true
 		case oldest == nil:
@@ -347,22 +385,21 @@ func (l *Library) next(now time.Time) (int64, bool) {
 	return oldest.ID, true
 }
 
-// process runs the full pipeline for one recording.
-func (l *Library) process(ctx context.Context, id int64) error {
+func (l *Library) process(ctx context.Context, id int64) ([]engine.Turn, error) {
 	r, err := l.db.Get(id)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	path := filepath.Join(l.dir, r.Audio)
 	started := time.Now()
 
 	if err := l.db.Progress(id, store.Transcribing, 0.05); err != nil {
-		return err
+		return nil, err
 	}
 	// Folded, not averaged: averaging keeps echoed far-side speech in-band.
 	samples, err := media.Voices(path)
 	if err != nil {
-		return fmt.Errorf("could not read the audio: %w", err)
+		return nil, fmt.Errorf("could not read the audio: %w", err)
 	}
 	seconds := float64(len(samples)) / media.Rate
 	slog.Info("transcribing", "id", id, "length", time.Duration(seconds*float64(time.Second)).Round(time.Second))
@@ -389,7 +426,7 @@ func (l *Library) process(ctx context.Context, id int64) error {
 	}
 	turns = read.Turns
 	if err != nil && len(turns) == 0 {
-		return err
+		return nil, err
 	}
 	if err != nil {
 		slog.Warn("speakers unavailable", "id", id, "err", err)
@@ -466,13 +503,16 @@ func (l *Library) process(ctx context.Context, id int64) error {
 	}
 
 	if err := l.db.SaveTranscript(id, "", seconds, convert(turns)); err != nil {
-		return err
+		return nil, err
 	}
 	slog.Info("transcribed", "id", id, "rows", len(turns), "took", time.Since(started).Round(time.Second),
 		"pace", fmt.Sprintf("%.1fx realtime", seconds/time.Since(started).Seconds()))
 
 	l.index(ctx, id, convert(turns))
-	return l.summarise(ctx, id, turns)
+	if !l.worth(id, turns) {
+		return nil, l.db.Progress(id, store.Done, 1)
+	}
+	return turns, l.db.Progress(id, store.Summarising, 0.9)
 }
 
 // index cuts a transcript into searchable passages and embeds them when
@@ -631,6 +671,9 @@ func stillUsed(turns []engine.Turn, label string) bool {
 
 // worth decides whether a recording should be summarised.
 func (l *Library) worth(id int64, turns []engine.Turn) bool {
+	if !l.AI().Ready() || len(turns) == 0 {
+		return false
+	}
 	l.mu.Lock()
 	policy := l.policy
 	l.mu.Unlock()
@@ -722,7 +765,7 @@ func (l *Library) compose(ctx context.Context, r *store.Recording, turns []insig
 // summarise adds summary artifacts without failing an otherwise usable
 // recording.
 func (l *Library) summarise(ctx context.Context, id int64, turns []engine.Turn) error {
-	if !l.AI().Ready() || len(turns) == 0 || !l.worth(id, turns) {
+	if !l.worth(id, turns) {
 		return l.db.Progress(id, store.Done, 1)
 	}
 	if err := l.db.Progress(id, store.Summarising, 0.9); err != nil {

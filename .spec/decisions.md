@@ -197,7 +197,35 @@ owner confirms by ear, kept in `exp/truth/`; it has not been started.
 
 ## Queue and live behavior
 
-- The processing queue is single-worker.
+- The queue has two stages (2026-12-19): one recording is transcribed while the
+  one before it is summarised (`Library.Run`). Transcriptions go one at a time,
+  as the models are not reentrant. Summaries go one at a time in queue order,
+  so a project's document is moved by one meeting after another in that order.
+  A transcribed recording that finds a summary still being written waits for
+  it; the queue transcribes the next one meanwhile and then waits too, so at
+  most two recordings wait for their summaries. Until then each recording was
+  transcribed and summarised before the next began, and the models stood idle
+  while the AI wrote: in the owner's batch of 18 December (recordings 478–499)
+  49 minutes of transcription and 19 of summaries made 68. On a sandbox copy of
+  six of those meetings (`exp/28_overlap`), with summaries as slow as Copilot's
+  were on them, a batch took 9m11s instead of 13m19s, 31% less, and
+  transcription as long as before. With the local model, which shares the GPU
+  and the processors with transcription, both stages slowed and a batch was
+  still 7–9% shorter. Replayed on the times of that batch of 21, this queue
+  gives 50 minutes instead of 68, 27% less; stopping transcription while one
+  recording waited would give 20%.
+- A recording that is not to be summarised (no AI chosen, "never", a note when
+  only meetings are, or nothing was said) is done as soon as it is
+  transcribed; it never waits behind a summary.
+- A recording waiting for its summary already reads as being summarised in the
+  Library list and on its page. The title bar's list of work leaves it out
+  until its summary starts (`Library.Pending`), so the list shows what runs:
+  the recording being transcribed and the one being summarised.
+- A live recording stops new transcriptions, not summaries: the summaries of
+  recordings already transcribed go on during it, as the summary of a job in
+  flight always did.
+- Quitting leaves the recordings waiting for their summaries "summarising"; the
+  next start transcribes them again, as it does one interrupted midway.
 - Active recording prevents new historical backlog jobs from starting. An
   already-running job is not preempted.
 - Processing is heavy: two back-to-back meetings (1 h and 48 min) kept the Mac
@@ -319,9 +347,10 @@ owner confirms by ear, kept in `exp/truth/`; it has not been started.
   stored as null into an empty one, so compared byte for byte a summary with no
   action items could never be replaced: "the summary has changed" (1.6.0).
 - Work behind the screen shows in the title bar's corner on every screen, only
-  while there is some: those drafts, and the recording the queue is
-  transcribing or summarising (`Meetings.Working`, polled every 2 s). Each line
-  opens its meeting; a failed draft can be retried or dismissed there.
+  while there is some: those drafts, and the recordings the queue is
+  transcribing and summarising (`Meetings.Working`, polled every 2 s); one
+  waiting for its summary is listed once the summary starts. Each line opens
+  its meeting; a failed draft can be retried or dismissed there.
 - The player's play button never moves. The rest opens to its left while the
   pointer or focus is on it and while it plays; it used to grow from the
   button's side, so the button slid out from under the pointer. The wave is 56

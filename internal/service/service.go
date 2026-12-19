@@ -169,7 +169,7 @@ func (m *Meetings) Working() ([]store.Recording, error) {
 	if found == nil {
 		found = []store.Recording{}
 	}
-	return found, err
+	return slices.DeleteFunc(found, func(r store.Recording) bool { return m.lib.Pending(r.ID) }), err
 }
 
 // VoiceNote is a recording nobody else was in, as the notes screen shows it.

@@ -83,7 +83,9 @@ The current experiment set covers:
   (`exp/22_summaries`), both needing a COPY of the owner's database and the
   configured model;
 - processor threads for the models: time and busy cores per stage
-  (`exp/27_threads`).
+  (`exp/27_threads`);
+- a batch with the next recording transcribed while the last one is
+  summarised, on a sandbox copy of six recordings (`exp/28_overlap`).
 
 The durable conclusions are in `.spec/decisions.md`; detailed outputs remain in
 `exp/out/`.

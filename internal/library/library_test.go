@@ -91,7 +91,7 @@ func TestARecordingBecomesASearchableTranscript(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := lib.process(context.Background(), r.ID); err != nil {
+	if _, err := lib.process(context.Background(), r.ID); err != nil {
 		t.Fatal(err)
 	}
 
@@ -152,7 +152,7 @@ func TestSilenceFinishesRatherThanFailing(t *testing.T) {
 	silence(t, dir, "quiet.wav", 3)
 
 	r, _ := lib.Add(store.Meeting, "quiet.wav", time.Now(), "")
-	if err := lib.process(context.Background(), r.ID); err != nil {
+	if _, err := lib.process(context.Background(), r.ID); err != nil {
 		t.Fatal(err)
 	}
 	got, _ := db.Get(r.ID)
@@ -173,7 +173,7 @@ func TestATranscriptSurvivesTheSpeakerModelFailing(t *testing.T) {
 	silence(t, dir, "a.wav", 2)
 
 	r, _ := lib.Add(store.Meeting, "a.wav", time.Now(), "")
-	if err := lib.process(context.Background(), r.ID); err != nil {
+	if _, err := lib.process(context.Background(), r.ID); err != nil {
 		t.Fatalf("the whole recording failed for want of speakers: %v", err)
 	}
 	got, _ := db.Get(r.ID)
@@ -194,7 +194,7 @@ func TestAnInterruptedRecordingIsPickedUpAgain(t *testing.T) {
 	if !ok || id != r.ID {
 		t.Fatalf("next() returned %d, %v; the half-done recording was skipped", id, ok)
 	}
-	if err := lib.process(context.Background(), r.ID); err != nil {
+	if _, err := lib.process(context.Background(), r.ID); err != nil {
 		t.Fatal(err)
 	}
 	if got, _ := db.Get(r.ID); got.Status != store.Done {
@@ -259,6 +259,15 @@ func TestOnlyMeetingsAreWorthAModelCall(t *testing.T) {
 	meeting, _ := lib.Add(store.Meeting, "a.wav", time.Now(), "")
 	turns := []engine.Turn{{Text: "щось"}}
 
+	lib.Policy(store.Always)
+	if lib.worth(meeting.ID, turns) || lib.worth(meeting.ID, nil) {
+		t.Fatal("a recording was sent to no model, or with nothing said")
+	}
+	lib.Brain(insights.New(insights.Setup{Language: "uk", Provider: "openai", OpenAIKey: "test-key-not-real", OpenAIModel: "test-model"}))
+	if lib.worth(meeting.ID, nil) {
+		t.Fatal("a recording in which nothing was said was sent to the model")
+	}
+
 	lib.Policy(store.Meetings)
 	if lib.worth(note.ID, turns) {
 		t.Fatal("a note nobody else was in was sent to the model")
@@ -312,7 +321,7 @@ func TestARecognisedVoiceIsAGuessUntilTheOwnerSaysSo(t *testing.T) {
 		t.Fatal(err)
 	}
 	b, _ := lib.Add(store.Meeting, "b.wav", time.Now(), "")
-	if err := lib.process(context.Background(), b.ID); err != nil {
+	if _, err := lib.process(context.Background(), b.ID); err != nil {
 		t.Fatal(err)
 	}
 
