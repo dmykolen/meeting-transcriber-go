@@ -134,9 +134,10 @@ A project has two complementary views:
   questions, and people;
 - `Kept`: model-maintained state updated by operations against stable IDs.
 
-Project updates are incremental. `Rebuild` discards the model document and
-replays meetings in order. Human-edited items are pinned and cannot be silently
-rewritten by the model.
+Project updates are incremental and run one at a time per project, so each
+starts from the document the one before it wrote. `Rebuild` discards the model
+document and replays meetings in order. Human-edited items are pinned and
+cannot be silently rewritten by the model.
 
 ## Search and Ask
 

@@ -37,6 +37,8 @@ type Library struct {
 	dir  string
 	wake chan struct{}
 
+	locks sync.Map
+
 	// The engine may arrive after startup while models are still downloading.
 	mu     sync.Mutex
 	engine Engine

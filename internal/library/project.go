@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/dmykolen/meeting-transcriber-go/internal/insights"
@@ -19,13 +20,26 @@ const tidyEvery = 8
 
 // Advance applies one summarised meeting to its project's living document, and
 // writes the project's picture again from the result.
-func (l *Library) Advance(ctx context.Context, id int64) error { return l.advance(ctx, id, true) }
+func (l *Library) Advance(ctx context.Context, id int64) error {
+	r, err := l.db.Get(id)
+	if err != nil || r.Group == 0 {
+		return err
+	}
+	defer l.lock(r.Group)()
+	return l.advance(ctx, id, r.Group, true)
+}
+
+func (l *Library) lock(group int64) func() {
+	mu, _ := l.locks.LoadOrStore(group, new(sync.Mutex))
+	mu.(*sync.Mutex).Lock()
+	return mu.(*sync.Mutex).Unlock
+}
 
 // advance folds one meeting in. The picture is written when brief is set: a
 // rebuild writes it once, after the last meeting, not thirty times on the way.
-func (l *Library) advance(ctx context.Context, id int64, brief bool) error {
+func (l *Library) advance(ctx context.Context, id, group int64, brief bool) error {
 	r, err := l.db.Get(id)
-	if err != nil || r.Group == 0 || r.Summary == nil || !l.AI().Ready() {
+	if err != nil || r.Group != group || r.Summary == nil || !l.AI().Ready() {
 		return err
 	}
 	kept, err := l.db.Held(r.Group)
@@ -118,6 +132,7 @@ func (l *Library) write(ctx context.Context, group int64, kept *store.Kept) {
 
 // Rebuild throws the document away and replays every meeting from the first.
 func (l *Library) Rebuild(ctx context.Context, group int64) error {
+	defer l.lock(group)()
 	if err := l.db.Rebuild(group); err != nil {
 		return err
 	}
@@ -127,7 +142,7 @@ func (l *Library) Rebuild(ctx context.Context, group int64) error {
 	}
 	// Oldest first so the document is rebuilt in chronological order.
 	for i := len(rows) - 1; i >= 0; i-- {
-		if err := l.advance(ctx, rows[i].ID, i == 0); err != nil {
+		if err := l.advance(ctx, rows[i].ID, group, i == 0); err != nil {
 			return err
 		}
 	}

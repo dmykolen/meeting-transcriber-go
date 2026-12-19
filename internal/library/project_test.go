@@ -5,8 +5,10 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -109,5 +111,98 @@ func TestProjectIsFoldedIntoStreamsTidiedAndDescribed(t *testing.T) {
 	st, err := db.Standing(g.ID)
 	if err != nil || st.Brief == nil || st.Work[0].Stream != "Ролі" {
 		t.Fatalf("the page does not see the picture or the stream: %+v %v", st, err)
+	}
+}
+
+func TestProjectUpdatesAtOnceKeepEveryMeeting(t *testing.T) {
+	for _, rebuild := range []bool{false, true} {
+		t.Run(map[bool]string{false: "two filings", true: "a rebuild and a filing"}[rebuild], func(t *testing.T) {
+			var asked, open atomic.Int32
+			var together atomic.Bool
+			second := make(chan struct{})
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				var req struct {
+					Text struct {
+						Format struct{ Name string } `json:"format"`
+					} `json:"text"`
+				}
+				if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+					t.Error(err)
+				}
+				answer := `{"headline":"h","streams":[],"decisions":[],"attention":[]}`
+				if req.Text.Format.Name == "project_changes" {
+					if open.Add(1) > 1 {
+						together.Store(true)
+					}
+					defer open.Add(-1)
+					switch asked.Add(1) {
+					case 1:
+						select {
+						case <-second:
+						case <-time.After(500 * time.Millisecond):
+						}
+					case 2:
+						close(second)
+					}
+					answer = `{"status":"s","changes":[{"do":"add","kind":"work","id":0,"text":"t","owner":"","due":"","state":"","stream":"S"}]}`
+				}
+				w.Header().Set("Content-Type", "application/json")
+				json.NewEncoder(w).Encode(map[string]any{"id": "r", "object": "response", "status": "completed", "output": []any{map[string]any{
+					"id": "m", "type": "message", "role": "assistant", "status": "completed",
+					"content": []any{map[string]any{"type": "output_text", "text": answer, "annotations": []any{}}}}}})
+			}))
+			t.Cleanup(server.Close)
+			t.Setenv("OPENAI_BASE_URL", server.URL+"/v1")
+
+			lib, db, _ := setup(t, &fakeEngine{})
+			lib.Brain(insights.New(insights.Setup{Language: "uk", Provider: "openai", OpenAIKey: "test-key-not-real", OpenAIModel: "test-model"}))
+			g, err := db.NewGroup("P")
+			if err != nil {
+				t.Fatal(err)
+			}
+			var ids []int64
+			for i := range 2 {
+				r, err := db.Add(store.Recording{Kind: store.Meeting, Title: "m", Audio: "a.wav", Started: time.Date(2026, 11, 19+i, 10, 0, 0, 0, time.UTC)})
+				if err != nil {
+					t.Fatal(err)
+				}
+				if err := db.SaveSummary(r.ID, &store.Summary{Title: "m", Overview: "o"}); err != nil {
+					t.Fatal(err)
+				}
+				if err := db.Assign(r.ID, g.ID); err != nil {
+					t.Fatal(err)
+				}
+				ids = append(ids, r.ID)
+			}
+
+			folds := []func() error{
+				func() error { return lib.Advance(context.Background(), ids[0]) },
+				func() error { return lib.Advance(context.Background(), ids[1]) },
+			}
+			if rebuild {
+				folds[0] = func() error { return lib.Rebuild(context.Background(), g.ID) }
+			}
+			var wg sync.WaitGroup
+			for _, fold := range folds {
+				wg.Go(func() {
+					if err := fold(); err != nil {
+						t.Error(err)
+					}
+				})
+			}
+			wg.Wait()
+
+			if together.Load() {
+				t.Error("two updates of one project's document ran at once")
+			}
+			kept, err := db.Held(g.ID)
+			if err != nil || kept == nil {
+				t.Fatalf("no document: %v", err)
+			}
+			slices.Sort(kept.Seen)
+			if !slices.Equal(kept.Seen, ids) || len(kept.Work) != 2 {
+				t.Fatalf("a meeting is missing from the document: folded %v of %v, %d lines", kept.Seen, ids, len(kept.Work))
+			}
+		})
 	}
 }

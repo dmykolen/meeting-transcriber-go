@@ -292,6 +292,17 @@ owner confirms by ear, kept in `exp/truth/`; it has not been started.
 - Every durable item keeps source provenance.
 - Repeated commitments update/restate one item rather than creating duplicates.
 - Rebuild replays meetings from the beginning.
+- A project's document takes one update at a time (2026-12-19). An update reads
+  the document, waits up to a minute for the AI's changes and writes the whole
+  document back. Filing a meeting, a first summary accepted by hand, a summary
+  the queue wrote and the rebuild after a date change each started an update on
+  its own, so two could run at once, and the later write dropped the other's
+  meeting. The owner's archive lost 33 meetings of two projects that way between
+  2026-10-06 and 2026-11-26, nearly all filed by hand in batches. Now an update
+  waits for the one already running on the same project, and a rebuild keeps the
+  project to itself from start to end (`Library.lock`,
+  `TestProjectUpdatesAtOnceKeepEveryMeeting`). Different projects still update
+  side by side.
 - A first summary accepted by hand (the automatic one failed or was skipped)
   does what the automatic one would: it titles a recording nobody titled and
   moves its project. Later editions keep the title and leave the project.
