@@ -235,12 +235,15 @@ owner confirms by ear, kept in `exp/truth/`; it has not been started.
 - "At a time" is stateless: a recording is due at the first hh:mm on or after
   its start, so one made later waits for the next day, and one whose hour
   passed while the Mac slept runs as soon as it wakes.
-- "Free" means nobody has touched the keyboard, mouse or trackpad for five
-  minutes (IOKit `HIDIdleTime`), the one-minute load average is under half the
-  cores, and the GPU's `Device Utilization %` is under 50. None of these needs
-  a privacy permission. The GPU figure is a moment, so a spike only costs one
-  30-second pass. Load in the two minutes after a job is the app's own and does
-  not stop a batch while the Mac stays unattended.
+- "Free" means nobody has pressed a key, clicked or scrolled for five minutes
+  (CoreGraphics `CGEventSourceSecondsSinceLastEventType` for those events, read
+  through `purego`), the one-minute load average is under half the cores, and
+  the GPU's `Device Utilization %` is under 50. None of these needs a privacy
+  permission. Moving the pointer does not count: IOKit `HIDIdleTime` counted
+  it, and a program that kept the Mac awake by nudging the pointer held the
+  queue back for nine days (`exp/29_idle`). The GPU figure is a moment, so a
+  spike only costs one 30-second pass. Load in the two minutes after a job is
+  the app's own and does not stop a batch while the Mac stays unattended.
 - A recording asked for by hand ("Transcribe now", or a retry) goes next,
   whatever the schedule, but still after a job in flight and after a live
   recording. The request lives in memory; after a restart the recording follows

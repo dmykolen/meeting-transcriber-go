@@ -6,9 +6,6 @@ package library
 #include <CoreFoundation/CoreFoundation.h>
 #include <stdlib.h>
 
-// property reads a number from the first IOKit service of a class, from inside
-// one of its dictionaries when table is set; -1 when there is none. Neither
-// read below needs a privacy permission.
 static double property(const char *class, CFStringRef table, CFStringRef key) {
 	io_service_t service = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching(class));
 	if (!service) return -1;
@@ -23,22 +20,44 @@ static double property(const char *class, CFStringRef table, CFStringRef key) {
 	return out;
 }
 
-static double sinceInput(void) { return property("IOHIDSystem", NULL, CFSTR("HIDIdleTime")) / 1e9; }
 static double gpuBusy(void) { return property("IOAccelerator", CFSTR("PerformanceStatistics"), CFSTR("Device Utilization %")); }
 static double loadAverage(void) { double load; return getloadavg(&load, 1) == 1 ? load : -1; }
 */
 import "C"
 
-import "runtime"
+import (
+	"math"
+	"runtime"
 
-// occupied says why the Mac is not free for heavy work: "user" while somebody
-// has touched the keyboard, mouse or trackpad in the last five minutes, "busy"
-// while other work keeps half its processors or its GPU busy, and nothing when
-// it is free. The GPU figure is a moment, not an average: a spike only delays
-// the next look by one pass of the queue.
+	"github.com/ebitengine/purego"
+)
+
+const (
+	hidSystemState                                                     = 1
+	leftDown, rightDown, otherDown, keyDown, flagsChanged, scrollWheel = 1, 3, 25, 10, 12, 22
+)
+
+var since func(state int32, event uint32) float64
+
+func init() {
+	lib, err := purego.Dlopen("/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics", purego.RTLD_LAZY)
+	if err != nil {
+		panic(err)
+	}
+	purego.RegisterLibFunc(&since, lib, "CGEventSourceSecondsSinceLastEventType")
+}
+
+func sinceHands() float64 {
+	least := math.Inf(1)
+	for _, event := range []uint32{leftDown, rightDown, otherDown, keyDown, flagsChanged, scrollWheel} {
+		least = min(least, since(hidSystemState, event))
+	}
+	return least
+}
+
 func occupied() string {
 	switch {
-	case C.sinceInput() < 5*60:
+	case sinceHands() < 5*60:
 		return "user"
 	case float64(C.loadAverage()) >= float64(runtime.NumCPU())/2, C.gpuBusy() >= 50:
 		return "busy"

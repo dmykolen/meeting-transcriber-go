@@ -7,6 +7,7 @@ require github.com/k2-fsa/sherpa-onnx-go-macos v1.13.7
 require github.com/BurntSushi/toml v1.6.0
 
 require (
+	github.com/ebitengine/purego v0.10.1
 	github.com/gen2brain/malgo v0.11.26
 	github.com/ggerganov/whisper.cpp/bindings/go v0.0.0
 	github.com/github/copilot-sdk/go v1.0.28
@@ -33,7 +34,6 @@ require (
 	github.com/adrg/xdg v0.5.3 // indirect
 	github.com/coder/websocket v1.8.15 // indirect
 	github.com/dustin/go-humanize v1.0.1 // indirect
-	github.com/ebitengine/purego v0.10.1 // indirect
 	github.com/go-audio/riff v1.0.0 // indirect
 	github.com/go-logr/logr v1.4.3 // indirect
 	github.com/go-logr/stdr v1.2.2 // indirect
