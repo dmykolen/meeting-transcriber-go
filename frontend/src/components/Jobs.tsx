@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react"
 import { RotateCcw, X } from "lucide-react"
-import { Meetings, clock, type Recording } from "../api"
+import { Meetings, clock, sorting as sortState, type Recording } from "../api"
 import { draft, drop, useDrafts, useNow, working, type Draft } from "../drafts"
-import { t } from "../i18n"
+import { t, tr } from "../i18n"
 
 type Job = {
   id: number
@@ -26,15 +26,21 @@ type Job = {
 export default function Jobs({ onOpen }: { onOpen: (id: number, note: boolean) => void }) {
   const drafts = useDrafts()
   const [queue, setQueue] = useState<Recording[]>([])
+  const [sorting, setSorting] = useState<Awaited<ReturnType<typeof sortState>> | null>(null)
+  const [dismissed, setDismissed] = useState("")
   const [open, setOpen] = useState(false)
   const box = useRef<HTMLDivElement>(null)
   const now = useNow(drafts.some(working))
   useEffect(() => {
     let alive = true
-    const read = () =>
+    const read = () => {
       Meetings.Working()
         .then((r) => alive && setQueue((r as Recording[]) ?? []))
         .catch(() => {})
+      sortState()
+        .then((s) => alive && setSorting(s))
+        .catch(() => {})
+    }
     read()
     const timer = setInterval(read, 2000)
     return () => {
@@ -55,7 +61,17 @@ export default function Jobs({ onOpen }: { onOpen: (id: number, note: boolean) =
     }
   }, [open])
 
+  const sorted: Job[] =
+    sorting?.total
+      ? [{ id: 0, title: t("Записи без проєкту"), note: false, state: "working", verb: t("Розкладаю по проєктах"),
+          what: t("Розкладаю по проєктах: {done} з {total}", { done: sorting.done, total: sorting.total }),
+          share: sorting.done / Math.max(sorting.total, 1) }]
+      : sorting?.problem && sorting.problem !== dismissed
+        ? [{ id: 0, title: t("Записи без проєкту"), note: false, state: "failed",
+            verb: t("Розкладання по проєктах зупинилось"), what: tr(sorting.problem) }]
+        : []
   const jobs: Job[] = [
+    ...sorted,
     ...queue.map((r): Job => {
       const reading = r.status === "transcribing",
         note = r.kind === "note",
@@ -137,7 +153,7 @@ export default function Jobs({ onOpen }: { onOpen: (id: number, note: boolean) =
                 className="jobs-open"
                 onClick={() => {
                   setOpen(false)
-                  onOpen(j.id, j.note)
+                  if (j.id) onOpen(j.id, j.note)
                 }}
               >
                 <Mark job={j} />
@@ -146,6 +162,26 @@ export default function Jobs({ onOpen }: { onOpen: (id: number, note: boolean) =
                   <small>{j.what}</small>
                 </span>
               </button>
+              {!j.id && j.state === "failed" && sorting && (
+                <>
+                  <button
+                    className="ui-icon"
+                    aria-label={t("Спробувати ще раз")}
+                    title={t("Спробувати ще раз")}
+                    onClick={() => Meetings.SortAll().catch(() => {})}
+                  >
+                    <RotateCcw size={13} />
+                  </button>
+                  <button
+                    className="ui-icon"
+                    aria-label={t("Прибрати зі списку")}
+                    title={t("Прибрати зі списку")}
+                    onClick={() => setDismissed(sorting.problem)}
+                  >
+                    <X size={13} />
+                  </button>
+                </>
+              )}
               {j.draft && j.state === "failed" && (
                 <button
                   className="ui-icon"

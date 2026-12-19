@@ -30,7 +30,7 @@ import {
   type Person,
   type Summary,
 } from "../api"
-import { colourOf, palette } from "../colours"
+import { palette } from "../colours"
 import Shape from "../components/Shape"
 import Player, { type Controls } from "../components/Player"
 import Voices from "../components/Voices"
@@ -38,6 +38,7 @@ import Reveal from "../components/Reveal"
 import Drawer, { useNarrow } from "../components/Drawer"
 import NotesDeck from "../components/NotesDeck"
 import ActionEditor from "../components/ActionEditor"
+import { Placement } from "../components/Filing"
 import { Tools, type Act } from "../components/Head"
 import { draft as write, drop, useDrafts, useNow, working } from "../drafts"
 import { locale, t, tr, windows } from "../i18n"
@@ -204,8 +205,7 @@ export default function Transcript({
   const s = meeting.summary,
     shown = meeting.transcript.filter((t) =>
       t.text.toLowerCase().includes(needle.toLowerCase()),
-    ),
-    filed = groups.find((g) => g.id === meeting.group)
+    )
   const tick = async (i: number) => {
     try {
       const previous = !!s?.action_items?.[i].done
@@ -392,14 +392,20 @@ export default function Transcript({
               <span>{length(meeting.duration)}</span>
             </>
           )}
-          {filed && (
-            <>
-              <span>·</span>
-              <b style={{ color: colourOf(filed.name, filed.colour) }}>
-                {filed.name}
-              </b>
-            </>
-          )}
+          <span>·</span>
+          <Placement
+            recording={meeting}
+            groups={groups}
+            onFile={async (g) => {
+              try {
+                await Meetings.File(id, g)
+                await load()
+                onChanged()
+              } catch (e) {
+                setProblem(why(e))
+              }
+            }}
+          />
         </div>
         <div className="reader-instruments">
           <Reveal

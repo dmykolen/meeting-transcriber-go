@@ -139,6 +139,14 @@ starts from the document the one before it wrote. `Rebuild` discards the model
 document and replays meetings in order. Human-edited items are pinned and
 cannot be silently rewritten by the model.
 
+After a meeting's first summary the library asks the AI which project it
+belongs to (`Library.Place`, `insights.Pick`), describing each project by the
+meetings the owner filed there. A confident answer files the meeting, a less
+confident one is stored as a suggestion, and the owner's ✓ or ✗ is ordinary
+filing by hand (`Meetings.File`). Meetings waiting since before this are sorted
+from the Library header (`Meetings.TrySort`, `Meetings.SortAll`). See "Filing
+meetings into projects" in [decisions](decisions.md).
+
 ## Search and Ask
 
 - Exact search is local.

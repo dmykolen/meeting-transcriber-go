@@ -60,6 +60,9 @@ type Recording struct {
 	Guesses map[string]float64 `json:"guesses,omitempty"`
 	Turns   int                `json:"turns"`
 	Note    string             `json:"note,omitempty"`
+	Filed   string             `json:"filed,omitempty"`
+	Guess   int64              `json:"guess,omitempty"`
+	Score   float64            `json:"score,omitempty"`
 }
 
 // Summary is the stored JSON summary payload.
@@ -115,6 +118,7 @@ func Open(path string) (*DB, error) {
 	for _, column := range []string{
 		`voices TEXT`, `deleted INTEGER`, `folder INTEGER`,
 		`titled INTEGER NOT NULL DEFAULT 0`, `guesses TEXT`,
+		`filed TEXT NOT NULL DEFAULT ''`, `guess INTEGER`, `score REAL NOT NULL DEFAULT 0`,
 	} {
 		_, _ = handle.Exec(`ALTER TABLE recordings ADD COLUMN ` + column)
 	}
@@ -449,7 +453,8 @@ func (d *DB) list(where string, limit int, args ...any) ([]Recording, error) {
 	rows, err := d.sql.Query(`
 		SELECT r.id, r.kind, r.title, r.audio, r.started, r.duration, r.language,
 		       r.status, r.progress, r.problem, r.summary, r.note, r.folder,
-		       (SELECT COUNT(*) FROM turns t WHERE t.recording = r.id)
+		       (SELECT COUNT(*) FROM turns t WHERE t.recording = r.id),
+		       r.filed, COALESCE(r.guess, 0), r.score
 		FROM recordings r `+where+` ORDER BY r.started DESC LIMIT ?`,
 		append(args, limit)...)
 	if err != nil {
@@ -464,7 +469,8 @@ func (d *DB) Get(id int64) (*Recording, error) {
 	rows, err := d.sql.Query(`
 		SELECT r.id, r.kind, r.title, r.audio, r.started, r.duration, r.language,
 		       r.status, r.progress, r.problem, r.summary, r.note, r.folder,
-		       (SELECT COUNT(*) FROM turns t WHERE t.recording = r.id)
+		       (SELECT COUNT(*) FROM turns t WHERE t.recording = r.id),
+		       r.filed, COALESCE(r.guess, 0), r.score
 		FROM recordings r WHERE r.id = ?`, id)
 	if err != nil {
 		return nil, err
@@ -562,7 +568,7 @@ func scan(rows *sql.Rows) ([]Recording, error) {
 		)
 		if err := rows.Scan(&r.ID, &r.Kind, &r.Title, &r.Audio, &started, &r.Duration,
 			&r.Language, &r.Status, &r.Progress, &r.Problem, &summary, &r.Note,
-			&folder, &r.Turns); err != nil {
+			&folder, &r.Turns, &r.Filed, &r.Guess, &r.Score); err != nil {
 			return nil, err
 		}
 		r.Started = time.Unix(started, 0)

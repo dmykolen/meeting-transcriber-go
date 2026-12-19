@@ -294,6 +294,9 @@ export class Meeting {
     "guesses"?: { [_ in string]?: number };
     "turns": number;
     "note"?: string;
+    "filed"?: string;
+    "guess"?: number;
+    "score"?: number;
     "transcript": store$0.Turn[];
 
     /**
@@ -358,7 +361,7 @@ export class Meeting {
         const $$createField11_0 = $$createType8;
         const $$createField12_0 = $$createType0;
         const $$createField13_0 = $$createType9;
-        const $$createField16_0 = $$createType11;
+        const $$createField19_0 = $$createType11;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("summary" in $$parsedSource) {
             $$parsedSource["summary"] = $$createField11_0($$parsedSource["summary"]);
@@ -370,7 +373,7 @@ export class Meeting {
             $$parsedSource["guesses"] = $$createField13_0($$parsedSource["guesses"]);
         }
         if ("transcript" in $$parsedSource) {
-            $$parsedSource["transcript"] = $$createField16_0($$parsedSource["transcript"]);
+            $$parsedSource["transcript"] = $$createField19_0($$parsedSource["transcript"]);
         }
         return new Meeting($$parsedSource as Partial<Meeting>);
     }
@@ -933,6 +936,9 @@ export class VoiceNote {
     "guesses"?: { [_ in string]?: number };
     "turns": number;
     "note"?: string;
+    "filed"?: string;
+    "guess"?: number;
+    "score"?: number;
 
     /**
      * Said is the transcript, while there is no written note to read instead.

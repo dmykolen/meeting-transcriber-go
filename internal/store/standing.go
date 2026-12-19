@@ -1,6 +1,7 @@
 package store
 
 import (
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -20,7 +21,8 @@ type Standing struct {
 	Status  string `json:"status"`
 	Written bool   `json:"written"`
 	// How many meetings the model-authored document has folded in so far.
-	Folded int `json:"folded"`
+	Folded  int `json:"folded"`
+	Missing int `json:"missing"`
 	// The picture the model wrote from the document; nil for a document made
 	// before pictures existed, until it is rebuilt.
 	Brief *Brief `json:"brief"`
@@ -187,6 +189,11 @@ func (d *DB) Standing(group int64) (*Standing, error) {
 	out.Status = kept.Status
 	out.Written = true
 	out.Folded = len(kept.Seen)
+	for _, r := range rows {
+		if r.Summary != nil && !slices.Contains(kept.Seen, r.ID) {
+			out.Missing++
+		}
+	}
 	out.Brief = kept.Brief
 	out.Work = threads(kept.Work)
 	out.Decisions = threads(kept.Decisions)

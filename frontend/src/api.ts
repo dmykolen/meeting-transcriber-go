@@ -177,6 +177,16 @@ export type Recording = {
   guesses?: Record<string, number>
   turns: number
   note?: string
+  filed?: "hand" | "auto" | "guess" | "none" | ""
+  guess?: number
+  score?: number
+}
+
+export type Spend = { credits: number; cost: number; priced: boolean; seconds: number }
+
+export const sorting = async () => {
+  const [left, done, total, problem] = (await meetings.Sorting()) as [number, number, number, string]
+  return { left, done, total, problem }
 }
 
 export type Turn = {
@@ -321,6 +331,7 @@ export type Standing = {
   written: boolean
   /** How many of these meetings the model has folded in; climbs on a rebuild. */
   folded: number
+  missing: number
   /** The picture written from the document; null until a rebuild makes one. */
   brief: Brief | null
   /** What the meetings were about, by how many of them had it. */
@@ -482,6 +493,13 @@ export function due(text: string): string {
 export function late(text: string): boolean {
   const d = dated.exec(text.trim())
   return !!d && new Date(+d[1], +d[2] - 1, +d[3] + 1) <= new Date()
+}
+
+export function spend(p: Spend, times = 1): string {
+  if (p.credits > 0)
+    return t("{n} AI Credits", { n: (p.credits * times).toLocaleString(locale(), { maximumFractionDigits: 1 }) })
+  if (p.priced) return `$${(p.cost * times).toFixed(2)}`
+  return length(p.seconds * times)
 }
 
 export function bytes(n: number): string {

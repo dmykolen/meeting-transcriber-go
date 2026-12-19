@@ -81,12 +81,61 @@ func (d *DB) RenameGroup(id int64, name string) error {
 
 // Assign files a recording under a group, or under none when group is zero.
 func (d *DB) Assign(recording, group int64) error {
-	if group == 0 {
-		_, err := d.sql.Exec(`UPDATE recordings SET folder = NULL WHERE id = ?`, recording)
-		return err
-	}
-	_, err := d.sql.Exec(`UPDATE recordings SET folder = ? WHERE id = ?`, group, recording)
+	_, err := d.sql.Exec(`UPDATE recordings SET folder = NULLIF(?, 0), filed = 'hand', guess = NULL, score = 0 WHERE id = ?`,
+		group, recording)
 	return err
+}
+
+func (d *DB) Place(recording, group int64, score float64, how string) (bool, error) {
+	res, err := d.sql.Exec(`UPDATE recordings SET folder = IIF(? = 'auto', ?, NULL), filed = ?, guess = NULLIF(?, 0), score = ?
+		WHERE id = ? AND folder IS NULL AND filed = ''`, how, group, how, group, score, recording)
+	if err != nil {
+		return false, err
+	}
+	n, err := res.RowsAffected()
+	return n == 1, err
+}
+
+func (d *DB) Unsorted() ([]int64, error) {
+	rows, err := d.sql.Query(`SELECT id FROM recordings WHERE deleted IS NULL AND folder IS NULL AND filed = ''
+		AND summary IS NOT NULL AND summary <> '' ORDER BY started DESC`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var ids []int64
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		ids = append(ids, id)
+	}
+	return ids, rows.Err()
+}
+
+func (d *DB) Heard(skip int64) (map[int64]map[string]int, error) {
+	rows, err := d.sql.Query(`SELECT r.folder, t.speaker, COUNT(DISTINCT r.id) FROM recordings r JOIN turns t ON t.recording = r.id
+		WHERE r.folder IS NOT NULL AND r.deleted IS NULL AND r.filed <> 'auto' AND r.id <> ? AND t.speaker <> ''
+		AND t.speaker NOT LIKE 'SPEAKER%' GROUP BY r.folder, t.speaker`, skip)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[int64]map[string]int{}
+	for rows.Next() {
+		var group int64
+		var who string
+		var n int
+		if err := rows.Scan(&group, &who, &n); err != nil {
+			return nil, err
+		}
+		if out[group] == nil {
+			out[group] = map[string]int{}
+		}
+		out[group][who] = n
+	}
+	return out, rows.Err()
 }
 
 // DropGroup removes a group while keeping its recordings.
@@ -96,7 +145,10 @@ func (d *DB) DropGroup(id int64) error {
 		return err
 	}
 	defer tx.Rollback()
-	if _, err := tx.Exec(`UPDATE recordings SET folder = NULL WHERE folder = ?`, id); err != nil {
+	if _, err := tx.Exec(`UPDATE recordings SET folder = NULL, filed = IIF(filed = 'auto', '', 'hand') WHERE folder = ?`, id); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(`UPDATE recordings SET guess = NULL, score = 0, filed = '' WHERE guess = ? AND folder IS NULL`, id); err != nil {
 		return err
 	}
 	if _, err := tx.Exec(`DELETE FROM groups WHERE id = ?`, id); err != nil {

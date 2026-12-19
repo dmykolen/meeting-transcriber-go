@@ -801,6 +801,9 @@ export class Recording {
     "guesses"?: { [_ in string]?: number };
     "turns": number;
     "note"?: string;
+    "filed"?: string;
+    "guess"?: number;
+    "score"?: number;
 
     /** Creates a new Recording instance. */
     constructor($$source: Partial<Recording> = {}) {
@@ -1059,6 +1062,7 @@ export class Standing {
      * How many meetings the model-authored document has folded in so far.
      */
     "folded": number;
+    "missing": number;
 
     /**
      * The picture the model wrote from the document; nil for a document made
@@ -1111,6 +1115,9 @@ export class Standing {
         if (!("folded" in $$source)) {
             this["folded"] = 0;
         }
+        if (!("missing" in $$source)) {
+            this["missing"] = 0;
+        }
         if (!("brief" in $$source)) {
             this["brief"] = null;
         }
@@ -1132,9 +1139,9 @@ export class Standing {
         const $$createField5_0 = $$createType28;
         const $$createField6_0 = $$createType28;
         const $$createField7_0 = $$createType30;
-        const $$createField11_0 = $$createType32;
-        const $$createField12_0 = $$createType34;
-        const $$createField13_0 = $$createType36;
+        const $$createField12_0 = $$createType32;
+        const $$createField13_0 = $$createType34;
+        const $$createField14_0 = $$createType36;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("work" in $$parsedSource) {
             $$parsedSource["work"] = $$createField4_0($$parsedSource["work"]);
@@ -1149,13 +1156,13 @@ export class Standing {
             $$parsedSource["people"] = $$createField7_0($$parsedSource["people"]);
         }
         if ("brief" in $$parsedSource) {
-            $$parsedSource["brief"] = $$createField11_0($$parsedSource["brief"]);
+            $$parsedSource["brief"] = $$createField12_0($$parsedSource["brief"]);
         }
         if ("topics" in $$parsedSource) {
-            $$parsedSource["topics"] = $$createField12_0($$parsedSource["topics"]);
+            $$parsedSource["topics"] = $$createField13_0($$parsedSource["topics"]);
         }
         if ("links" in $$parsedSource) {
-            $$parsedSource["links"] = $$createField13_0($$parsedSource["links"]);
+            $$parsedSource["links"] = $$createField14_0($$parsedSource["links"]);
         }
         return new Standing($$parsedSource as Partial<Standing>);
     }

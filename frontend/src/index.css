@@ -1851,6 +1851,7 @@ button:active:not([role="checkbox"]) {
 }
 .confirm-panel {
   width: 410px;
+  max-width: 100%;
   padding: 20px;
   background: var(--glass);
   border: 1px solid #9880bd70;
@@ -3617,4 +3618,68 @@ html.design #root {
 .streams > article:hover::before,
 .memo:hover::before {
   opacity: 1;
+}
+.placement {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 18px;
+  padding: 0 7px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  color: var(--tone, var(--color-soft));
+  font-size: 10px;
+  font-weight: 600;
+  transition:
+    background 0.2s,
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+.placement:hover {
+  background: color-mix(in oklab, var(--tone, var(--color-text)) 14%, transparent);
+}
+.placement:focus-visible {
+  outline: 1px solid var(--color-accent);
+  outline-offset: 2px;
+}
+.placement.app {
+  border: 1px dashed color-mix(in oklab, var(--tone) 60%, transparent);
+  box-shadow: 0 0 12px -6px var(--tone);
+}
+.placement.offer {
+  border-color: color-mix(in oklab, var(--tone) 40%, transparent);
+  box-shadow: none;
+  color: color-mix(in oklab, var(--tone) 75%, var(--color-faint));
+}
+.placement.plain {
+  margin-left: -7px;
+  color: var(--color-faint);
+  font-weight: 400;
+}
+.placement small {
+  color: var(--color-faint);
+  font-size: 9.5px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+.app-pick {
+  border-radius: 50%;
+  outline: 1px dashed var(--tone);
+  outline-offset: 2px;
+}
+.sorter-wait,
+.sorter-first {
+  display: flex;
+  align-items: center;
+  gap: 4px 8px;
+}
+.sorter-first {
+  flex-wrap: wrap;
+}
+.sorter-first span:first-child {
+  color: var(--color-text);
+}
+.sorter-where {
+  color: var(--tone, var(--color-faint));
+  font-weight: 600;
 }

@@ -384,6 +384,12 @@ export function PutNote(note: store$0.Sticky): $CancellablePromise<store$0.Stick
     });
 }
 
+export function RebuildPrice(group: number): $CancellablePromise<$models.UsageRow> {
+    return $Call.ByID(3296515404, group).then(($result: any) => {
+        return $$createType29($result);
+    });
+}
+
 /**
  * RebuildProject replays every meeting into a fresh document. The answer to
  * "this has gone wrong".
@@ -420,7 +426,7 @@ export function Redate(recording: number, when: string): $CancellablePromise<voi
  */
 export function Reindex(): $CancellablePromise<$models.Indexed> {
     return $Call.ByID(1676040235).then(($result: any) => {
-        return $$createType29($result);
+        return $$createType30($result);
     });
 }
 
@@ -485,7 +491,7 @@ export function RevealFolder(): $CancellablePromise<void> {
  */
 export function Rhythm(days: number): $CancellablePromise<store$0.Rhythm | null> {
     return $Call.ByID(1909494132, days).then(($result: any) => {
-        return $$createType31($result);
+        return $$createType32($result);
     });
 }
 
@@ -505,7 +511,7 @@ export function RushAll(): $CancellablePromise<number> {
  */
 export function Samples(name: string): $CancellablePromise<store$0.Source[]> {
     return $Call.ByID(3779078695, name).then(($result: any) => {
-        return $$createType33($result);
+        return $$createType34($result);
     });
 }
 
@@ -528,20 +534,28 @@ export function SaveSettings(s: $models.Settings): $CancellablePromise<void> {
  */
 export function Search(query: string): $CancellablePromise<store$0.Hit[]> {
     return $Call.ByID(3261299832, query).then(($result: any) => {
-        return $$createType35($result);
+        return $$createType36($result);
     });
 }
 
 export function SearchKnowledge(query: string, semantic: boolean): $CancellablePromise<store$0.KnowledgeHit[]> {
     return $Call.ByID(4128673916, query, semantic).then(($result: any) => {
-        return $$createType37($result);
+        return $$createType38($result);
     });
 }
 
 export function Settings(): $CancellablePromise<$models.Settings> {
     return $Call.ByID(912023337).then(($result: any) => {
-        return $$createType38($result);
+        return $$createType39($result);
     });
+}
+
+export function SortAll(): $CancellablePromise<void> {
+    return $Call.ByID(3938279923);
+}
+
+export function Sorting(): $CancellablePromise<[number, number, number, string]> {
+    return $Call.ByID(3744333160);
 }
 
 /**
@@ -549,13 +563,13 @@ export function Settings(): $CancellablePromise<$models.Settings> {
  */
 export function Span(days: number): $CancellablePromise<store$0.Mark[]> {
     return $Call.ByID(613994076, days).then(($result: any) => {
-        return $$createType40($result);
+        return $$createType41($result);
     });
 }
 
 export function SpeechStatus(): $CancellablePromise<$models.State> {
     return $Call.ByID(1716682980).then(($result: any) => {
-        return $$createType41($result);
+        return $$createType42($result);
     });
 }
 
@@ -564,7 +578,7 @@ export function SpeechStatus(): $CancellablePromise<$models.State> {
  */
 export function Standing(group: number): $CancellablePromise<store$0.Standing | null> {
     return $Call.ByID(1867745684, group).then(($result: any) => {
-        return $$createType43($result);
+        return $$createType44($result);
     });
 }
 
@@ -617,7 +631,15 @@ export function TickItem(group: number, id: number, done: boolean): $Cancellable
  */
 export function Tidy(): $CancellablePromise<$models.Tidied> {
     return $Call.ByID(2734074620).then(($result: any) => {
-        return $$createType44($result);
+        return $$createType45($result);
+    });
+}
+
+export function TrySort(): $CancellablePromise<[store$0.Recording, $models.UsageRow, number]> {
+    return $Call.ByID(2318361993).then(($result: any) => {
+        $result[0] = $$createType11($result[0]);
+        $result[1] = $$createType29($result[1]);
+        return $result;
     });
 }
 
@@ -630,7 +652,7 @@ export function Tune(): $CancellablePromise<void> {
  */
 export function Update(): $CancellablePromise<$models.UpdateState> {
     return $Call.ByID(774779877).then(($result: any) => {
-        return $$createType45($result);
+        return $$createType46($result);
     });
 }
 
@@ -639,7 +661,7 @@ export function Update(): $CancellablePromise<$models.UpdateState> {
  */
 export function Usage(days: number): $CancellablePromise<$models.UsageReport> {
     return $Call.ByID(1054112523, days).then(($result: any) => {
-        return $$createType46($result);
+        return $$createType47($result);
     });
 }
 
@@ -648,7 +670,7 @@ export function Usage(days: number): $CancellablePromise<$models.UsageReport> {
  */
 export function VoiceNotes(): $CancellablePromise<$models.VoiceNote[]> {
     return $Call.ByID(2870726987).then(($result: any) => {
-        return $$createType48($result);
+        return $$createType49($result);
     });
 }
 
@@ -665,7 +687,7 @@ export function WatchUpdates(): $CancellablePromise<void> {
  */
 export function Waveform(id: number): $CancellablePromise<number[]> {
     return $Call.ByID(1827314399, id).then(($result: any) => {
-        return $$createType49($result);
+        return $$createType50($result);
     });
 }
 
@@ -709,24 +731,25 @@ const $$createType25 = store$0.Person.createFrom;
 const $$createType26 = $Create.Array($$createType25);
 const $$createType27 = store$0.Summary.createFrom;
 const $$createType28 = $Create.Nullable($$createType27);
-const $$createType29 = $models.Indexed.createFrom;
-const $$createType30 = store$0.Rhythm.createFrom;
-const $$createType31 = $Create.Nullable($$createType30);
-const $$createType32 = store$0.Source.createFrom;
-const $$createType33 = $Create.Array($$createType32);
-const $$createType34 = store$0.Hit.createFrom;
-const $$createType35 = $Create.Array($$createType34);
-const $$createType36 = store$0.KnowledgeHit.createFrom;
-const $$createType37 = $Create.Array($$createType36);
-const $$createType38 = $models.Settings.createFrom;
-const $$createType39 = store$0.Mark.createFrom;
-const $$createType40 = $Create.Array($$createType39);
-const $$createType41 = $models.State.createFrom;
-const $$createType42 = store$0.Standing.createFrom;
-const $$createType43 = $Create.Nullable($$createType42);
-const $$createType44 = $models.Tidied.createFrom;
-const $$createType45 = $models.UpdateState.createFrom;
-const $$createType46 = $models.UsageReport.createFrom;
-const $$createType47 = $models.VoiceNote.createFrom;
-const $$createType48 = $Create.Array($$createType47);
-const $$createType49 = $Create.Array($Create.Any);
+const $$createType29 = $models.UsageRow.createFrom;
+const $$createType30 = $models.Indexed.createFrom;
+const $$createType31 = store$0.Rhythm.createFrom;
+const $$createType32 = $Create.Nullable($$createType31);
+const $$createType33 = store$0.Source.createFrom;
+const $$createType34 = $Create.Array($$createType33);
+const $$createType35 = store$0.Hit.createFrom;
+const $$createType36 = $Create.Array($$createType35);
+const $$createType37 = store$0.KnowledgeHit.createFrom;
+const $$createType38 = $Create.Array($$createType37);
+const $$createType39 = $models.Settings.createFrom;
+const $$createType40 = store$0.Mark.createFrom;
+const $$createType41 = $Create.Array($$createType40);
+const $$createType42 = $models.State.createFrom;
+const $$createType43 = store$0.Standing.createFrom;
+const $$createType44 = $Create.Nullable($$createType43);
+const $$createType45 = $models.Tidied.createFrom;
+const $$createType46 = $models.UpdateState.createFrom;
+const $$createType47 = $models.UsageReport.createFrom;
+const $$createType48 = $models.VoiceNote.createFrom;
+const $$createType49 = $Create.Array($$createType48);
+const $$createType50 = $Create.Array($Create.Any);

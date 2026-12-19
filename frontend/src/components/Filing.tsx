@@ -1,4 +1,4 @@
-import { Check, FolderInput } from "lucide-react"
+import { Check, FolderInput, X } from "lucide-react"
 import type { Group, Recording } from "../api"
 import { colourOf } from "../colours"
 import { t } from "../i18n"
@@ -19,24 +19,34 @@ export default function Filing({
   recording,
   groups,
   onFile,
+  children,
+  className = "grid size-[22px] place-items-center rounded text-faint transition-colors hover:bg-surface hover:text-text",
+  title = t("У проєкт"),
+  tone,
 }: {
   recording: Recording
   groups: Group[]
   onFile: (group: number) => void
+  children?: React.ReactNode
+  className?: string
+  title?: string
+  tone?: string
 }) {
   const id = `file-${recording.id}`
   const shut = (e: React.MouseEvent) =>
     (e.currentTarget.closest("[popover]") as HTMLElement | null)?.hidePopover()
+  const pick = picked(recording)
 
   return (
     <>
       <button
         popoverTarget={id}
-        style={{ anchorName: `--${id}` } as React.CSSProperties}
-        title={t("У проєкт")}
-        className="grid size-[22px] place-items-center rounded text-faint transition-colors hover:bg-surface hover:text-text"
+        style={{ anchorName: `--${id}`, "--tone": tone } as React.CSSProperties}
+        title={title}
+        aria-label={title}
+        className={className}
       >
-        <FolderInput size={12} />
+        {children ?? <FolderInput size={12} />}
       </button>
       <div
         popover="auto"
@@ -67,12 +77,15 @@ export default function Filing({
               style={{ background: colourOf(g.name, g.colour) }}
             />
             <span className="min-w-0 flex-1 truncate">{g.name}</span>
+            {pick === g.id && (
+              <span className="shrink-0 text-[10px] tabular-nums text-faint">{percent(recording)}</span>
+            )}
             {recording.group === g.id && (
               <Check size={12} className="shrink-0 text-faint" />
             )}
           </button>
         ))}
-        {groups.length > 0 && recording.group > 0 && (
+        {groups.length > 0 && (recording.group > 0 || pick > 0) && (
           <>
             <span className="my-1 block h-px bg-line" />
             <button
@@ -94,5 +107,78 @@ export default function Filing({
         )}
       </div>
     </>
+  )
+}
+
+export const picked = (r: Recording) =>
+  r.filed === "auto" ? r.group : r.filed === "guess" ? (r.guess ?? 0) : 0
+
+const percent = (r: Recording) => `${Math.round((r.score ?? 0) * 100)}%`
+
+export function pickedNote(r: Recording, name: string) {
+  return r.filed === "auto"
+    ? t("Сюди поклав застосунок: упевненість {n}", { n: percent(r) })
+    : t("Застосунок пропонує «{name}»: упевненість {n}", { name, n: percent(r) })
+}
+
+export function Placement({
+  recording,
+  groups,
+  onFile,
+}: {
+  recording: Recording
+  groups: Group[]
+  onFile: (group: number) => void
+}) {
+  const pick = picked(recording)
+  const g = groups.find((g) => g.id === (pick || recording.group))
+  if (!g)
+    return (
+      <Filing
+        recording={recording}
+        groups={groups}
+        onFile={onFile}
+        className="placement plain"
+      >
+        <FolderInput size={11} />
+        {t("У проєкт")}
+      </Filing>
+    )
+  const tone = colourOf(g.name, g.colour)
+  const chip = (
+    <Filing
+      recording={recording}
+      groups={groups}
+      onFile={onFile}
+      tone={tone}
+      title={pick ? `${pickedNote(recording, g.name)}. ${t("Змінити проєкт")}` : t("Змінити проєкт")}
+      className={`placement ${pick ? "app" : ""} ${recording.filed === "guess" ? "offer" : ""}`}
+    >
+      {recording.filed === "guess" && <FolderInput size={11} />}
+      {g.name}
+      {pick > 0 && <small>{percent(recording)}</small>}
+    </Filing>
+  )
+  if (!pick) return chip
+  return (
+    <span className="flex items-center gap-0.5">
+      {chip}
+      <button
+        onClick={() => onFile(g.id)}
+        title={recording.filed === "auto" ? t("Так, це {name}", { name: g.name }) : t("Покласти в «{name}»", { name: g.name })}
+        aria-label={recording.filed === "auto" ? t("Так, це {name}", { name: g.name }) : t("Покласти в «{name}»", { name: g.name })}
+        className="rounded-full p-1 text-faint transition-colors hover:bg-raised hover:text-good"
+      >
+        <Check size={12} />
+      </button>
+      <button
+        onClick={() => onFile(0)}
+        title={t("Ні, це не {name}", { name: g.name })}
+        aria-label={t("Ні, це не {name}", { name: g.name })}
+        className="rounded-full p-1 text-faint transition-colors hover:bg-raised hover:text-warn"
+      >
+        <X size={12} />
+      </button>
+    </span>
   )
 }

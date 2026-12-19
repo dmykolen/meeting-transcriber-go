@@ -293,6 +293,19 @@ func (k *Kept) list(kind string) *[]Item {
 	return nil
 }
 
+func (k *Kept) Drop(meeting int64) (gone int) {
+	k.Seen = slices.DeleteFunc(k.Seen, func(id int64) bool { return id == meeting })
+	for _, kind := range []string{"work", "decision", "question"} {
+		list := k.list(kind)
+		before := len(*list)
+		*list = slices.DeleteFunc(*list, func(it Item) bool {
+			return it.From == meeting && it.Times == 1 && !it.Pinned && it.State == firstState(kind)
+		})
+		gone += before - len(*list)
+	}
+	return gone
+}
+
 func firstState(kind string) string {
 	if kind == "decision" {
 		return "standing"

@@ -5,6 +5,7 @@ import {
   ArchiveRestore,
   FileAudio,
   FilePlus2,
+  FolderInput,
   Mic,
   Trash,
   Undo2,
@@ -19,6 +20,7 @@ import {
   type Listening,
   type Mark,
   type Recording,
+  sorting as sortState,
 } from "../api"
 import { colourOf } from "../colours"
 import Timeline from "../components/EdgeTimeline"
@@ -29,7 +31,8 @@ import MeetingPeek from "../components/MeetingPeek"
 import LiveNow from "../components/LiveNow"
 import Head, { Tools, type Act } from "../components/Head"
 import Undo from "../components/Undo"
-import Filing from "../components/Filing"
+import Filing, { picked, pickedNote } from "../components/Filing"
+import Sorter from "../components/Sorter"
 import Transcript from "./Transcript"
 import Project from "./Project"
 import { t } from "../i18n"
@@ -75,6 +78,9 @@ export default function Workspace({
   const [groups, setGroups] = useState<Group[]>([])
   const [live, setLive] = useState<Listening | null>(null)
   const [backlog, setBacklog] = useState(0)
+  const [sorting, setSorting] = useState<Awaited<ReturnType<typeof sortState>> | null>(null)
+  const [ai, setAI] = useState(false)
+  const [sorter, setSorter] = useState(false)
 
   const [range, setRange] = useState<[string, string] | null>(null)
   /** A topic the list is narrowed to, as the summaries spell it. */
@@ -119,6 +125,8 @@ export default function Workspace({
     Api.Groups().then((g) => setGroups((g as Group[]) ?? []))
     Api.Span(365).then((m) => setMarks((m as Mark[]) ?? []))
     Api.Backlog().then(setBacklog)
+    sortState().then(setSorting, () => {})
+    Api.Summaries().then(setAI)
   }, [binned])
 
   useEffect(() => {
@@ -270,6 +278,19 @@ export default function Workspace({
         Icon: Zap,
         count: backlog,
         onClick: () => Api.RushAll().then(load, (e) => setProblem(why(e))),
+      },
+    !binned &&
+      ai &&
+      groups.length > 0 &&
+      !!sorting &&
+      (sorting.total > 0 || sorting.left > 0) && {
+        label: sorting.total
+          ? t("Розкладаю по проєктах: {done} з {total}", { done: sorting.done, total: sorting.total })
+          : t("Розкласти по проєктах"),
+        Icon: FolderInput,
+        count: sorting.total ? sorting.total - sorting.done : sorting.left,
+        on: sorting.total > 0,
+        onClick: () => !sorting.total && setSorter(true),
       },
     {
       label: t("Кошик"),
@@ -484,6 +505,7 @@ export default function Workspace({
         </Confirm>
       )}
       {drag.card}
+      {sorter && <Sorter groups={groups} onClose={() => setSorter(false)} onChanged={load} />}
 
       <Undo
         what={undone?.title ?? null}
@@ -618,6 +640,7 @@ function Row({
 }) {
   const busy = recording.status !== "done" && recording.status !== "failed"
   const filed = groups.find((g) => g.id === recording.group)
+  const offered = groups.find((g) => g.id === picked(recording))
   const Kind = recording.kind === "note" ? Mic : FileAudio
 
   return (
@@ -642,13 +665,18 @@ function Row({
           className={`flex h-full w-full flex-col justify-center py-[7px] pl-2.5 text-left ${binned ? "pr-10" : "pr-2.5"}`}
         >
           <span className="flex items-start gap-2">
-            <Kind
-              size={11}
-              className="mt-[3px] shrink-0"
-              style={{
-                color: filed ? colourOf(filed.name, filed.colour) : undefined,
-              }}
-            />
+            <span
+              title={offered && pickedNote(recording, offered.name)}
+              className={`mt-[3px] grid shrink-0 ${offered ? "app-pick" : ""}`}
+              style={{ "--tone": offered && colourOf(offered.name, offered.colour) } as React.CSSProperties}
+            >
+              <Kind
+                size={11}
+                style={{
+                  color: filed ? colourOf(filed.name, filed.colour) : undefined,
+                }}
+              />
+            </span>
             <span
               className={`text-[12px] leading-snug ${on ? "text-text" : "text-soft"}`}
             >

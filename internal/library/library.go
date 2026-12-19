@@ -795,6 +795,9 @@ func (l *Library) summarise(ctx context.Context, id int64, turns []engine.Turn) 
 	}
 	slog.Info("summary finished", "id", id, "took", time.Since(began).Round(time.Millisecond),
 		"status", "ok", "title", summary.Title, "actions", len(summary.ActionItems))
+	if err := l.Place(ctx, id); err != nil {
+		slog.Warn("no project picked", "id", id, "err", err)
+	}
 	// Advance the project document, but do not fail the recording if that step
 	// breaks.
 	if err := l.Advance(ctx, id); err != nil {

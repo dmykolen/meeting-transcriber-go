@@ -62,13 +62,18 @@ const summary = {
 
 /** How many meetings the project document has read; a rebuild walks it up. */
 let folded = 12
+let missing = 3
+let sorting = { left: 4, done: 0, total: 0, problem: "" }
 
 const recordings: Recording[] = [
   {
     id: 1,
     kind: "meeting",
     audio: "sample-1.wav",
-    group: 0,
+    group: 1,
+    filed: "auto",
+    guess: 1,
+    score: 0.93,
     title: summary.title,
     started: new Date(Date.now() - 3e6).toISOString(),
     duration: 1826,
@@ -145,6 +150,40 @@ const recordings: Recording[] = [
     status: "queued",
     progress: 0,
     turns: 0,
+  },
+  {
+    id: 20,
+    kind: "meeting",
+    audio: "sample-20.wav",
+    group: 0,
+    filed: "guess",
+    guess: 2,
+    score: 0.71,
+    title: "Ліміти моделей і черга запитів",
+    started: new Date(Date.now() - 1.3e8).toISOString(),
+    duration: 1490,
+    language: "uk",
+    status: "done",
+    progress: 1,
+    turns: 96,
+    speakers: ["Ostap", "Sofia"],
+    summary: { ...summary, title: "Ліміти моделей і черга запитів" },
+  },
+  {
+    id: 21,
+    kind: "meeting",
+    audio: "sample-21.wav",
+    group: 2,
+    filed: "hand",
+    title: "Розгортання платформи в новому регіоні",
+    started: new Date(Date.now() - 1.5e8).toISOString(),
+    duration: 2210,
+    language: "uk",
+    status: "done",
+    progress: 1,
+    turns: 140,
+    speakers: ["Marta", "Taras Petrenko"],
+    summary: { ...summary, title: "Розгортання платформи в новому регіоні" },
   },
   {
     id: 7,
@@ -596,11 +635,13 @@ export const sample = {
   RebuildProject: async () => {
     for (folded = 0; folded < 12; folded++)
       await new Promise((r) => setTimeout(r, 600))
+    missing = 0
   },
   Moment: async (_id: number, text: string) => (text.length % 6) * 120 + 180,
   Standing: async () => ({
     written: folded > 0,
     folded,
+    missing,
     status:
       folded > 0
         ? "Міграцію узгоджено, чекає на ревʼю безпеки. Доступ лишається через VPN — рішення від 5 вересня скасувало попереднє. Дві речі прострочені, обидві на боці безпеки."
@@ -987,8 +1028,30 @@ export const sample = {
   NewGroup: async (name: string) => ({ id: 3, name, count: 0 }),
   File: async (id: number, group: number) => {
     const r = recordings.find((r) => r.id === id)
-    if (r) r.group = group
+    if (r) Object.assign(r, { group, filed: "hand", guess: 0, score: 0 })
   },
+  Sorting: async () => [sorting.left, sorting.done, sorting.total, sorting.problem],
+  TrySort: async () => {
+    await new Promise((r) => setTimeout(r, 1400))
+    sorting.left--
+    return [
+      { ...recordings[4], title: "Огляд доступів після міграції", group: 1, filed: "auto", guess: 1, score: 0.91 },
+      { day: "", provider: "copilot", model: "gpt-6.1-sol", calls: 1, failed: 0, input: 2779, output: 119, credits: 0.81, seconds: 11, cost: 0, priced: false },
+      sorting.left,
+    ]
+  },
+  SortAll: async () => {
+    sorting = { ...sorting, done: 0, total: sorting.left, problem: "" }
+    const tick = setInterval(() => {
+      sorting.done++
+      sorting.left--
+      if (sorting.done >= sorting.total) {
+        sorting = { ...sorting, done: 0, total: 0 }
+        clearInterval(tick)
+      }
+    }, 1500)
+  },
+  RebuildPrice: async () => ({ day: "", provider: "copilot", model: "", calls: 15, failed: 0, input: 0, output: 0, credits: 54.3, seconds: 290, cost: 0, priced: false }),
   DropGroup: async () => {},
   InGroup: async () => [],
   Bin: async () => recordings.filter((r) => deleted.has(r.id)),

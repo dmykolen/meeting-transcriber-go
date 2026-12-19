@@ -1,6 +1,9 @@
 package store
 
-import "time"
+import (
+	"strings"
+	"time"
+)
 
 // Call is one request to a model, kept for the usage report.
 type Call struct {
@@ -52,4 +55,30 @@ func (d *DB) Usage(since time.Time) ([]Spent, error) {
 		out = append(out, s)
 	}
 	return out, rows.Err()
+}
+
+func (d *DB) Last(task string) (Call, error) {
+	var c Call
+	var at int64
+	var seconds float64
+	err := d.sql.QueryRow(`SELECT at, task, provider, model, input, output, credits, seconds, failed FROM usage
+		WHERE task = ? ORDER BY rowid DESC LIMIT 1`, task).Scan(&at, &c.Task, &c.Provider, &c.Model, &c.Input, &c.Output,
+		&c.Credits, &seconds, &c.Failed)
+	c.At, c.Took = time.Unix(at, 0), time.Duration(seconds*float64(time.Second))
+	return c, err
+}
+
+func (d *DB) Typical(provider string, since time.Time, tasks ...string) (Call, int, error) {
+	var c Call
+	var n int
+	var seconds float64
+	args := []any{provider, since.Unix()}
+	for _, t := range tasks {
+		args = append(args, t)
+	}
+	err := d.sql.QueryRow(`SELECT COUNT(*), COALESCE(AVG(input), 0), COALESCE(AVG(output), 0), COALESCE(AVG(credits), 0),
+		COALESCE(AVG(seconds), 0) FROM usage WHERE provider = ? AND at >= ? AND failed = '' AND task IN (`+
+		strings.TrimSuffix(strings.Repeat("?, ", len(tasks)), ", ")+`)`, args...).Scan(&n, &c.Input, &c.Output, &c.Credits, &seconds)
+	c.Provider, c.Took = provider, time.Duration(seconds*float64(time.Second))
+	return c, n, err
 }

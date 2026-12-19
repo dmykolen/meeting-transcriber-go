@@ -79,6 +79,11 @@ stand, the work list, decisions, questions and people, each linked to the
 meeting it came from. An item you edit is pinned: the model can mark it done
 but never rewrites it.
 
+With AI on, a summarised meeting finds its project by itself: the app files it
+when it is sure and suggests the project when it is not, and one click confirms
+or undoes either. Meetings already in the archive can be sorted the same way,
+with the cost of the rest shown after the first one.
+
 ### Answers questions from your archive
 
 Search by words, or by meaning when AI search is on. **Ask** answers from your
@@ -106,7 +111,7 @@ project state. See [MCP access](#mcp-access).
 | People | Voice names you gave or confirmed, each sample playable; the person at the Mac is identified once in Settings |
 | Summary | Overview, chapters, topics, decisions, open questions, tasks with owners and deadlines |
 | Today and Tasks | A recent briefing, open and overdue work, recurring questions |
-| Projects | A living status per project, with links back to each meeting |
+| Projects | A living status per project, with links back to each meeting; new meetings find their project, or suggest one |
 | Search and Ask | Local keyword search, search by meaning, answers with sources |
 | Schedule | Transcribe right after a recording, at a set time, or when nobody is using the Mac; **Transcribe now** puts one meeting first, **Process all** starts every one waiting; how many processor threads it takes is a setting |
 | Retention | Audio expires after a set number of days; transcripts, summaries and notes stay |

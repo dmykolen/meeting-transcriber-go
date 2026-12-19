@@ -32,6 +32,9 @@ func (m *Meetings) AcceptSummary(id int64, before, after *store.Summary) error {
 	}
 	// A first summary moves its project on, as one written on its own does.
 	go func() {
+		if err := m.lib.Place(context.Background(), id); err != nil {
+			slog.Warn("no project picked", "id", id, "err", err)
+		}
 		if err := m.lib.Advance(context.Background(), id); err != nil {
 			slog.Warn("the project document did not move", "id", id, "err", err)
 		}

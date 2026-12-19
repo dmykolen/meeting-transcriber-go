@@ -44,6 +44,10 @@ type Meetings struct {
 	// The listener may arrive later on a first run while models download.
 	ears *listen.Recorder
 
+	sortMu          sync.Mutex
+	sorted, sorting int
+	stopped         string
+
 	updMu  sync.Mutex
 	upd    UpdateState
 	staged string // the new app, once downloaded and checked
@@ -456,16 +460,25 @@ func (m *Meetings) NewGroup(name string) (store.Group, error) { return m.db.NewG
 // File assigns a recording to a group, or clears the assignment when group is
 // zero.
 func (m *Meetings) File(recording, group int64) error {
+	r, err := m.db.Get(recording)
+	if err != nil {
+		return err
+	}
 	if err := m.db.Assign(recording, group); err != nil {
 		return err
 	}
-	if group != 0 {
-		go func() {
+	go func() {
+		if r.Group != 0 && r.Group != group {
+			if err := m.lib.Forget(recording, r.Group); err != nil {
+				slog.Warn("the meeting stayed in the old project document", "id", recording, "group", r.Group, "err", err)
+			}
+		}
+		if group != 0 {
 			if err := m.lib.Advance(context.Background(), recording); err != nil {
 				slog.Warn("the project document did not move", "id", recording, "err", err)
 			}
-		}()
-	}
+		}
+	}()
 	return nil
 }
 

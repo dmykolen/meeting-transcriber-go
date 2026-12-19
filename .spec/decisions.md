@@ -312,6 +312,69 @@ owner confirms by ear, kept in `exp/truth/`; it has not been started.
 - Human edits pin content. The model may close a pinned item but may not
   silently reword or reassign it.
 
+## Filing meetings into projects
+
+Example: a weekly sprint meeting is summarised. The app then asks the AI which project it belongs to, showing each project's name,
+how many meetings the owner filed there, the latest 15 of them (date, title,
+topics) and the people heard in at least two. The AI answers project 2 at 93%:
+the meeting goes into project 2 and the project's document reads it, as if the
+owner had dragged it there. At 72% the app only suggests project 2: the
+meeting stays outside every project, and its page shows the project with a
+dashed outline, the percentage, ✓ and ✗. Below 50%, or when the AI says no
+project fits, nothing changes.
+
+- What the owner did by hand always wins. `recordings.filed` says who decided:
+  `hand` (the owner filed, moved, took out, confirmed or declined), `auto` (the
+  app filed it), `guess` (the app suggests the project in `recordings.guess`),
+  `none` (the app looked and found none), empty (nobody yet); `recordings.score`
+  keeps the app's confidence. Meetings filed before this have an empty `filed`
+  and a project, and count as the owner's. The app asks only about a meeting
+  with no project and an empty `filed`, and writes its answer only if that is
+  still so when the AI replies (`DB.Place`), so a meeting filed by hand during
+  the request keeps the owner's project.
+- ✓, ✗ and picking another project are all filing by hand (`Meetings.File`): ✓
+  files into the shown project, ✗ takes the meeting out or declines the
+  suggestion. Either way the app never asks about that meeting again.
+- Only meetings the owner filed or confirmed describe a project to the AI. The
+  app's own filings are left out, so one wrong filing cannot pull more meetings
+  after it; confirmed voice samples work the same way. A project with nothing
+  filed yet is known by its name alone.
+- It runs once per meeting, after the first summary (written by the queue or
+  accepted by hand): one request of about 2,800 tokens in and 100 out, 0.81 AI
+  Credits on gpt-6.1-sol, about 14% on top of the summary's 5.7.
+- A meeting leaving a project takes out of that project's document the lines
+  only it added and no other meeting repeated, and the document forgets it
+  read the meeting (`Kept.Drop`, `Library.Forget`). Lines it only repeated,
+  reworded or closed stay as they are. Until now a moved meeting's lines stayed
+  until a rebuild, also for moves by hand.
+- The backlog: "Sort into projects" in the Library header counts the meetings
+  with a summary nobody has decided on. Pressing it asks about the newest one
+  first and shows where it went and what that request cost (AI Credits,
+  dollars, or time on this Mac) with the estimate for the rest; "Sort" asks
+  about the rest in the background, newest first, with progress in the title
+  bar. It stops at the first failed request and the next press resumes there.
+  Sorting files and suggests but does not update project documents: an older
+  meeting read into a document after newer ones would bring back work long
+  finished. The project page instead says how many of its meetings the document
+  has not read, and its rebuild button gives the cost estimated from the last
+  30 days of AI usage.
+- Deleting a project frees the meetings the app filed there for sorting again;
+  those the owner filed stay the owner's decision, with no project.
+
+Measured in `exp/30_filing` ([results](../exp/out/30-filing.md)) on the 98
+meetings the owner filed: always answering the biggest project is right 82% of
+the time, and no signal without a model does better (the same weekly slot 77%,
+the people heard 64%, the nearest summary by search vector 72%). Gemma 3 12B
+on this Mac was right 47% of the time and sent most of project 2's meetings to
+small projects; its answers at 90% and over were right 5 of 5, 5% of the
+meetings. gpt-6.1-sol, the owner's model, was right on the one request made
+(87%). The thresholds, 90% to file and 50% to suggest, are the prompt's own
+scale ("90 or more only when the subject is unmistakably that project's work"),
+not yet a measured precision: the run on the other 97 filed meetings costs
+about 79 AI Credits and waits for the owner's yes
+(`go run ./exp/30_filing -db <copy> -out <dir> -provider copilot`). A weak model
+gets the same thresholds; a wrong filing costs one ✗.
+
 ## UI behavior
 
 - The app is a workspace, not a dashboard.

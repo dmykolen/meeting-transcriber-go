@@ -15,9 +15,11 @@ import {
   Meetings as Api,
   length,
   many,
+  spend,
   when,
   why,
   type Group,
+  type Spend,
   type Thread,
   type Standing,
 } from "../api"
@@ -56,6 +58,15 @@ export default function Project({
   const [busy, setBusy] = useState(false)
   const [seed, setSeed] = useState("")
   const [problem, setProblem] = useState("")
+  const [price, setPrice] = useState<Spend | null>(null)
+  const missing = state?.missing ?? 0
+  useEffect(() => {
+    setPrice(null)
+    if (missing > 0)
+      Api.RebuildPrice(id)
+        .then((p) => setPrice(p.credits || p.priced || p.seconds ? p : null))
+        .catch(() => {})
+  }, [id, missing])
 
   const group = groups.find((g) => g.id === id)
   const colour = group
@@ -290,12 +301,17 @@ export default function Project({
                         done: state.folded,
                         all: state.meetings,
                       })
-                    : state.written
-                      ? t("зібрано моделлю з {n} {word}", {
-                          n: state.meetings,
-                          word: many(state.meetings, "наради", "нарад", "нарад"),
-                        })
-                      : t("зібрано з підсумків — зібрати моделлю")}
+                    : state.written && state.missing > 0
+                      ? t("ще {n} {word} поза документом — зібрати заново", {
+                          n: state.missing,
+                          word: many(state.missing, "нарада", "наради", "нарад"),
+                        }) + (price ? ` ≈ ${spend(price)}` : "")
+                      : state.written
+                        ? t("зібрано моделлю з {n} {word}", {
+                            n: state.meetings,
+                            word: many(state.meetings, "наради", "нарад", "нарад"),
+                          })
+                        : t("зібрано з підсумків — зібрати моделлю")}
                 </button>
               </h3>
               {/* The largest thing on the page. Somebody opening a project wants

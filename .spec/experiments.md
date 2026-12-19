@@ -89,6 +89,9 @@ The current experiment set covers:
 - why "When the Mac is free" never ran: the app's three idle readings every
   30 s over a night, with processor and GPU time split by who used it
   (`exp/29_idle`).
+- which project a meeting belongs to: signals without a model against the
+  owner's filed meetings, and the app's own AI request on a local model and on
+  Copilot (`exp/30_filing`).
 
 The durable conclusions are in `.spec/decisions.md`; detailed outputs remain in
 `exp/out/`.
