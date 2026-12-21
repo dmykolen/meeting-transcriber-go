@@ -63,6 +63,7 @@ type Recording struct {
 	Filed   string             `json:"filed,omitempty"`
 	Guess   int64              `json:"guess,omitempty"`
 	Score   float64            `json:"score,omitempty"`
+	Parts   int                `json:"parts,omitempty"`
 }
 
 // Summary is the stored JSON summary payload.
@@ -119,9 +120,12 @@ func Open(path string) (*DB, error) {
 		`voices TEXT`, `deleted INTEGER`, `folder INTEGER`,
 		`titled INTEGER NOT NULL DEFAULT 0`, `guesses TEXT`,
 		`filed TEXT NOT NULL DEFAULT ''`, `guess INTEGER`, `score REAL NOT NULL DEFAULT 0`,
+		`owed INTEGER NOT NULL DEFAULT 0`, `owed_at INTEGER NOT NULL DEFAULT 0`,
+		`joined INTEGER`, `apart INTEGER NOT NULL DEFAULT 0`,
 	} {
 		_, _ = handle.Exec(`ALTER TABLE recordings ADD COLUMN ` + column)
 	}
+	_, _ = handle.Exec(`CREATE INDEX IF NOT EXISTS recordings_joined ON recordings(joined)`)
 	for table, columns := range map[string][]string{
 		"groups": {`colour TEXT NOT NULL DEFAULT ''`, `state TEXT NOT NULL DEFAULT ''`},
 		"people": {`colour TEXT NOT NULL DEFAULT ''`, `sources TEXT NOT NULL DEFAULT '[]'`},
@@ -353,16 +357,16 @@ func (d *DB) SaveSummary(id int64, s *Summary) error {
 	}
 	title := strings.TrimSpace(s.Title)
 	if title == "" {
-		_, err = d.sql.Exec(`UPDATE recordings SET summary = ? WHERE id = ?`, string(blob), id)
+		_, err = d.sql.Exec(`UPDATE recordings SET owed = 0, owed_at = 0, summary = ? WHERE id = ?`, string(blob), id)
 		return err
 	}
 	// Summarising again is a thing the user can ask for at any time, and it
 	// must not undo a title they typed.
 	_, err = d.sql.Exec(
-		`UPDATE recordings SET summary = ?, title = ? WHERE id = ? AND titled = 0`,
+		`UPDATE recordings SET owed = 0, owed_at = 0, summary = ?, title = ? WHERE id = ? AND titled = 0`,
 		string(blob), title, id)
 	if err == nil {
-		_, err = d.sql.Exec(`UPDATE recordings SET summary = ? WHERE id = ? AND titled = 1`, string(blob), id)
+		_, err = d.sql.Exec(`UPDATE recordings SET owed = 0, owed_at = 0, summary = ? WHERE id = ? AND titled = 1`, string(blob), id)
 	}
 	return err
 }
@@ -464,7 +468,8 @@ func (d *DB) list(where string, limit int, args ...any) ([]Recording, error) {
 		SELECT r.id, r.kind, r.title, r.audio, r.started, r.duration, r.language,
 		       r.status, r.progress, r.problem, r.summary, r.note, r.folder,
 		       (SELECT COUNT(*) FROM turns t WHERE t.recording = r.id),
-		       r.filed, COALESCE(r.guess, 0), r.score
+		       r.filed, COALESCE(r.guess, 0), r.score,
+		       (SELECT COUNT(*) FROM recordings p WHERE p.joined = r.id)
 		FROM recordings r `+where+` ORDER BY r.started DESC LIMIT ?`,
 		append(args, limit)...)
 	if err != nil {
@@ -480,7 +485,8 @@ func (d *DB) Get(id int64) (*Recording, error) {
 		SELECT r.id, r.kind, r.title, r.audio, r.started, r.duration, r.language,
 		       r.status, r.progress, r.problem, r.summary, r.note, r.folder,
 		       (SELECT COUNT(*) FROM turns t WHERE t.recording = r.id),
-		       r.filed, COALESCE(r.guess, 0), r.score
+		       r.filed, COALESCE(r.guess, 0), r.score,
+		       (SELECT COUNT(*) FROM recordings p WHERE p.joined = r.id)
 		FROM recordings r WHERE r.id = ?`, id)
 	if err != nil {
 		return nil, err
@@ -578,7 +584,7 @@ func scan(rows *sql.Rows) ([]Recording, error) {
 		)
 		if err := rows.Scan(&r.ID, &r.Kind, &r.Title, &r.Audio, &started, &r.Duration,
 			&r.Language, &r.Status, &r.Progress, &r.Problem, &summary, &r.Note,
-			&folder, &r.Turns, &r.Filed, &r.Guess, &r.Score); err != nil {
+			&folder, &r.Turns, &r.Filed, &r.Guess, &r.Score, &r.Parts); err != nil {
 			return nil, err
 		}
 		r.Started = time.Unix(started, 0)
@@ -621,6 +627,7 @@ type Outstanding struct {
 	Title     string    `json:"title"`
 	Started   time.Time `json:"started"`
 	Index     int       `json:"index"`
+	Mine      bool      `json:"mine"`
 	Action
 }
 

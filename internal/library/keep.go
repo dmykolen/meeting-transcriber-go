@@ -19,6 +19,11 @@ func Sweep(db *store.DB, dir string, days int) (int, int64, error) {
 	if err != nil {
 		return 0, 0, err
 	}
+	parts, err := db.Joined()
+	if err != nil {
+		return 0, 0, err
+	}
+	recent = append(recent, parts...)
 	cutoff := time.Now().AddDate(0, 0, -days)
 
 	gone, freed := 0, int64(0)

@@ -94,7 +94,7 @@ func (m *Meetings) RebuildPrice(group int64) (UsageRow, error) {
 	m.mu.Lock()
 	provider, model := m.config.AI.Provider, m.config.OpenAIModel
 	m.mu.Unlock()
-	one, seen, err := m.db.Typical(provider, time.Now().AddDate(0, 0, -30), "project_changes", "project_tidy", "project_brief")
+	one, seen, err := m.db.Typical(provider, "", time.Now().AddDate(0, 0, -30), "project_changes", "project_tidy", "project_brief")
 	if err != nil || seen == 0 {
 		return UsageRow{}, err
 	}

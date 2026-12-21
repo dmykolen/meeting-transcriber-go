@@ -28,7 +28,7 @@ func (d *DB) Search(query string, limit int) ([]Hit, error) {
 	rows, err := d.sql.Query(`
 		SELECT t.recording, r.title, t.start, t.speaker, t.text
 		FROM transcript t JOIN recordings r ON r.id = t.recording
-		WHERE transcript MATCH ?
+		WHERE transcript MATCH ? AND r.deleted IS NULL
 		ORDER BY rank
 		LIMIT ?`, fts(query), limit)
 	if err != nil {

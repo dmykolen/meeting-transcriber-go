@@ -85,6 +85,13 @@ or undoes either. Meetings already in the archive can be sorted the same way,
 with the cost of the rest shown after the first one. Settings has the switch,
 and a journal of where each meeting went, when and how sure the AI was.
 
+### Puts a long meeting back together
+
+Recording starts a new file every hour, so a long meeting ends up in two. The
+app points at such neighbours and shows the last words of one beside the first
+words of the other. You decide: join them into one meeting with one summary, or
+say they are two. Joining can be undone.
+
 ### Answers questions from your archive
 
 Search by words, or by meaning when AI search is on. **Ask** answers from your
@@ -110,8 +117,8 @@ project state. See [MCP access](#mcp-access).
 | Import | Audio and video files from the native file picker |
 | Transcript | Timestamps, speaker names, click to play, waveform, notes, retranscription |
 | People | Voice names you gave or confirmed, each sample playable; the person at the Mac is identified once in Settings |
-| Summary | Overview, chapters, topics, decisions, open questions, tasks with owners and deadlines |
-| Today and Tasks | A recent briefing, open and overdue work, recurring questions |
+| Summary | Overview, chapters, topics, decisions, open questions, tasks with owners and deadlines; a failed one is written again by itself, and automatic ones can use a cheaper model |
+| Today and Tasks | A recent briefing, open and overdue work, recurring questions; your fresh tasks first, old ones in an archive |
 | Projects | A living status per project, with links back to each meeting; new meetings find their project, or suggest one |
 | Search and Ask | Local keyword search, search by meaning, answers with sources |
 | Schedule | Transcribe right after a recording, at a set time, or when nobody is using the Mac; **Transcribe now** puts one meeting first, **Process all** starts every one waiting; how many processor threads it takes is a setting |

@@ -110,6 +110,7 @@ func (m *Meetings) setup() insights.Setup {
 		OpenAIKey:    m.config.OpenAIKey,
 		OpenAIModel:  m.config.OpenAIModel,
 		CopilotModel: m.config.AI.CopilotModel,
+		AutoModel:    m.config.AI.AutoModel,
 		Copilot:      present(models.Copilot),
 		CopilotHome:  home.Copilot(m.dir),
 		Server:       llamaServer(),

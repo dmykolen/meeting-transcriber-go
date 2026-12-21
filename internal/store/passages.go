@@ -78,7 +78,7 @@ func (d *DB) Closest(vector []float32, limit int) ([]Hit, error) {
 	rows, err := d.sql.Query(`
 		SELECT p.recording, r.title, p.start, p.speaker, p.text, p.vector
 		FROM passages p JOIN recordings r ON r.id = p.recording
-		WHERE p.vector IS NOT NULL`)
+		WHERE p.vector IS NOT NULL AND r.deleted IS NULL`)
 	if err != nil {
 		return nil, err
 	}

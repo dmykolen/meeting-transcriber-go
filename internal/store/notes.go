@@ -108,7 +108,7 @@ func (d *DB) AcceptSummary(id int64, before, after *Summary) error {
 	if err != nil {
 		return err
 	}
-	result, err := d.sql.Exec(`UPDATE recordings SET summary=? WHERE id=? AND deleted IS NULL AND summary IS ?`, string(next), id, raw)
+	result, err := d.sql.Exec(`UPDATE recordings SET owed=0, owed_at=0, summary=? WHERE id=? AND deleted IS NULL AND summary IS ?`, string(next), id, raw)
 	if err != nil {
 		return err
 	}

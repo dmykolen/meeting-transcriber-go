@@ -32,7 +32,7 @@ func (l *Library) PreviewSummary(ctx context.Context, id int64) (*store.Summary,
 	}
 	slog.Info("summary draft started", "id", id, "turns", len(turns))
 	began := time.Now()
-	summary, err := l.compose(ctx, r, turns)
+	summary, err := l.compose(ctx, l.AI(), r, turns)
 	if err != nil {
 		slog.Warn("summary draft finished", "id", id, "took", time.Since(began).Round(time.Millisecond),
 			"status", "failed", "err", err)

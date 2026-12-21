@@ -60,9 +60,36 @@ const summary = {
   open_questions: ["Які саме IP-діапазони треба вказати для обмежень доступу?"],
 }
 
+const talk = (r: Recording) =>
+  Array.from({ length: Math.floor(r.duration / 22) }, (_, i) => ({
+    start: i * 22,
+    end: i * 22 + 8 + ((i * 7) % 13),
+    speaker: r.speakers![(i * 5 + (i >> 2)) % r.speakers!.length],
+    text: ["Тоді дивімось на чергу: де вона росте.", "Після обіду вона подвоюється.", "Добре, а якщо обмежити паралельні запити?", "Спробуймо на тестовому середовищі й порівняймо."][i % 4],
+  }))
+const older = Array.from({ length: 140 }, (_, i) => ({
+  recording: 1,
+  kind: "meeting" as const,
+  index: 100 + i,
+  title: ["Планування спринту", "Огляд доступів", "Демо платформи"][i % 3],
+  started: new Date(Date.now() - (3 + i * 0.95) * 8.64e7).toISOString(),
+  mine: i % 6 === 0,
+  task: ["Підготувати порівняння лімітів", "Надіслати схему доступів", "Перевірити нічний бекап", "Узгодити дату демо"][i % 4],
+  owner: i % 6 === 0 ? "Marta" : ["Sofia", "Ostap", ""][i % 3],
+  due: "",
+  done: false,
+}))
+
 /** How many meetings the project document has read; a rebuild walks it up. */
 let folded = 12
 let missing = 3
+let pairs = [
+  { first: 31, second: 32, gap: 0 },
+  { first: 33, second: 34, gap: 14 },
+]
+let unwritten = 26
+let writing = false
+const halves = new Map<number, Recording[]>()
 let sorting = { left: 4, done: 0, total: 0, problem: "" }
 
 const recordings: Recording[] = [
@@ -185,6 +212,28 @@ const recordings: Recording[] = [
     speakers: ["Marta", "Taras Petrenko"],
     summary: { ...summary, title: "Розгортання платформи в новому регіоні" },
   },
+  ...(
+    [
+      [32, "Оцінювання черги запитів", 2, 73, 1260],
+      [31, "Беклог платформи й черга запитів", 2, 74, 3600],
+      [34, "Співбесіда з інженером", 0, 97, 2400],
+      [33, "Доступи Northwind: огляд ризиків", 1, 98, 3600],
+    ] as const
+  ).map(([id, title, group, hours, duration]) => ({
+    id,
+    kind: "meeting" as const,
+    audio: `sample-${id}.wav`,
+    group,
+    title,
+    started: new Date(Math.floor((Date.now() - hours * 3.6e6) / 8.64e7) * 8.64e7 + (id % 2 ? 9 : 10) * 3.6e6).toISOString(),
+    duration,
+    language: "uk",
+    status: "done" as const,
+    progress: 1,
+    turns: 120,
+    speakers: id === 34 ? ["Ostap", "SPEAKER_01"] : ["Marta", "Taras Petrenko", "SPEAKER_01"],
+    summary: { ...summary, title },
+  })),
   {
     id: 7,
     kind: "meeting",
@@ -555,7 +604,7 @@ export const sample = {
     return {
       ...r,
       guesses: { ...guessed[r.id] },
-      transcript: queued ? [] : transcript,
+      transcript: queued ? [] : r.id > 30 && r.id < 40 ? talk(r) : transcript,
       wait: !queued ? "" : rushed.has(r.id) ? "next" : "time",
       until: until.toISOString(),
     }
@@ -839,6 +888,7 @@ export const sample = {
     summarise: "meetings" as const,
     keepNotes: false,
     autoProjects: true,
+    autoModel: "gpt-6-luna",
     updates: true,
     density: "compact",
     listening: true,
@@ -901,8 +951,10 @@ export const sample = {
           index,
           title: r.title,
           started: r.started,
+          mine: a.owner === "Marta",
         })),
       )
+      .concat(older)
       .filter((a) => done || !a.done),
   Tick: async (id: number, index: number, done: boolean) => {
     const a = recordings.find((r) => r.id === id)?.summary?.action_items?.[
@@ -1030,6 +1082,30 @@ export const sample = {
   File: async (id: number, group: number) => {
     const r = recordings.find((r) => r.id === id)
     if (r) Object.assign(r, { group, filed: "hand", guess: 0, score: 0 })
+  },
+  Pairs: async () => pairs,
+  Apart: async (second: number) => void (pairs = pairs.filter((p) => p.second !== second)),
+  Join: async (first: number, second: number) => {
+    const a = recordings.find((r) => r.id === first)!, b = recordings.find((r) => r.id === second)!
+    pairs = pairs.filter((p) => p.second !== second).map((p) => (p.first === second ? { ...p, first: 900 + second } : p))
+    halves.set(900 + second, [a, b])
+    recordings.splice(recordings.indexOf(b), 1)
+    recordings.splice(recordings.indexOf(a), 1, { ...a, id: 900 + second, duration: a.duration + b.duration, parts: 2 })
+    return 900 + second
+  },
+  Unjoin: async (id: number) => {
+    const [a, b] = halves.get(id)!
+    recordings.splice(recordings.findIndex((r) => r.id === id), 1, b, a)
+    return a.id
+  },
+  Missing: async () => [unwritten, writing ? unwritten : 0, 12.8, ""],
+  MissingPrice: async () => ({ day: "", provider: "copilot", model: "", calls: 0, failed: 0, input: 0, output: 0, credits: 6.2, seconds: 700, cost: 0, priced: false }),
+  WriteMissing: async () => {
+    writing = true
+    const tick = setInterval(() => {
+      unwritten--
+      if (!unwritten) clearInterval(tick)
+    }, 900)
   },
   Filings: async () => [
     { id: 6, at: day(0, 13, 24), recording: 1, kind: "meeting", title: summary.title, project: 1, score: 0.93, how: "auto", why: "Доступи й безпека Northwind, та сама команда", filed: "auto", now: 1 },

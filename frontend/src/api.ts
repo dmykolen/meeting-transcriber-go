@@ -180,7 +180,10 @@ export type Recording = {
   filed?: "hand" | "auto" | "guess" | "none" | ""
   guess?: number
   score?: number
+  parts?: number
 }
+
+export type Pair = { first: number; second: number; gap: number }
 
 export type Filing = {
   id: number
@@ -197,6 +200,11 @@ export type Filing = {
 }
 
 export type Spend = { credits: number; cost: number; priced: boolean; seconds: number }
+
+export const unwritten = async () => {
+  const [count, asked, hours, problem] = (await meetings.Missing()) as [number, number, number, string]
+  return { count, asked, hours, problem }
+}
 
 export const sorting = async () => {
   const [left, done, total, problem] = (await meetings.Sorting()) as [number, number, number, string]
@@ -243,6 +251,7 @@ export type Outstanding = {
   title: string
   started: string
   index: number
+  mine: boolean
   task: string
   owner: string
   due: string
@@ -417,6 +426,7 @@ export type Settings = {
   keepAudioDays: number
   updates: boolean
   autoProjects: boolean
+  autoModel: string
   aiProvider: "openai" | "copilot" | "local"
   copilotModel: string
   localModel: string

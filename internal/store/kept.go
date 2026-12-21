@@ -293,6 +293,21 @@ func (k *Kept) list(kind string) *[]Item {
 	return nil
 }
 
+func (k *Kept) Swap(from, to int64) {
+	for i, id := range k.Seen {
+		if id == from {
+			k.Seen[i] = to
+		}
+	}
+	for _, list := range []*[]Item{&k.Work, &k.Decisions, &k.Questions} {
+		for i := range *list {
+			if (*list)[i].From == from {
+				(*list)[i].From = to
+			}
+		}
+	}
+}
+
 func (k *Kept) Drop(meeting int64) (gone int) {
 	k.Seen = slices.DeleteFunc(k.Seen, func(id int64) bool { return id == meeting })
 	for _, kind := range []string{"work", "decision", "question"} {

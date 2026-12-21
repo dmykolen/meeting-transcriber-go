@@ -74,3 +74,21 @@ three, and a misheard word taken for a surname; run 2 had none of these. The
 judge is noisy: it found 6 unsupported statements in the previous summaries
 once and 9 in the same texts the second time, so differences of two or three
 are within it.
+
+## GPT-6 Luna for automatic summaries, 2026-12-21
+
+Three meetings the owner already had summarised by `gpt-6.1-sol`, written again
+by `gpt-6-luna` with the shipping prompt and read side by side; two
+runs each, 20 to 27 seconds a summary, no judge model. The owner wanted no
+larger run.
+
+| | 493 | 497 | 503 |
+|---|---|---|---|
+| chapter text, characters: Sol | 3042 | 4735 | 7962 |
+| chapter text, characters: Luna | 3205 | 2723 | 5251 |
+| tasks: Sol | 6 | 2 | 3 |
+
+Luna named 1.7 tasks per meeting on average: it missed three commitments in
+493 and two in 503. It got one name wrong ("Soul" for the model Sol) in 503.
+Overview, decisions and questions were comparable and true to the transcript.
+Price from the owner's usage table: about 0.24 AI Credits against about 5.

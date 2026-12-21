@@ -673,7 +673,8 @@ type Settings struct {
 
 	Updates bool `json:"updates"` // look for a newer version every hour
 
-	AutoProjects bool `json:"autoProjects"`
+	AutoProjects bool   `json:"autoProjects"`
+	AutoModel    string `json:"autoModel"`
 
 	AIProvider   string `json:"aiProvider"`   // "openai", "copilot" or "local"
 	CopilotModel string `json:"copilotModel"` // empty lets Copilot choose
@@ -719,6 +720,7 @@ func (m *Meetings) Settings() Settings {
 		KeepAudioDays: m.config.Keep.AudioDays,
 		Updates:       !m.config.NoUpdates,
 		AutoProjects:  m.config.AutoProjects,
+		AutoModel:     m.config.AI.AutoModel,
 		Folder:        m.dir,
 	}
 }
@@ -753,7 +755,7 @@ func (m *Meetings) SaveSettings(s Settings) error {
 	defer m.mu.Unlock()
 	before := m.aiInputs()
 	m.config.AI = home.AI{Provider: s.AIProvider, CopilotModel: s.CopilotModel,
-		LocalModel: s.LocalModel, Embeddings: s.Embeddings}
+		LocalModel: s.LocalModel, Embeddings: s.Embeddings, AutoModel: s.AutoModel}
 	m.config.Queue = home.Queue{When: s.Transcribe, At: s.TranscribeAt}
 	m.config.UILanguage = s.UILanguage
 	m.lib.Schedule(s.Transcribe, s.TranscribeAt)
@@ -822,7 +824,14 @@ func (m *Meetings) RevealFolder() error {
 
 // Actions lists outstanding action items across meetings.
 func (m *Meetings) Actions(includeDone bool) ([]store.Outstanding, error) {
-	return m.db.Actions(includeDone)
+	found, err := m.db.Actions(includeDone)
+	m.mu.Lock()
+	me := m.config.Me
+	m.mu.Unlock()
+	for i, a := range found {
+		found[i].Mine = a.Kind == store.Note && a.Owner == "" || a.Owner == library.Me || me != "" && a.Owner == me
+	}
+	return found, err
 }
 
 // Tick marks one action item done or undone.

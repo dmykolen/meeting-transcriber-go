@@ -7,12 +7,14 @@ import {
   MoreHorizontal,
   Search,
   Sparkles,
+  Split,
   Trash2,
   Users,
   X,
   PanelRight,
   Focus,
   Plus,
+  Link2,
   ListTree,
   RotateCcw,
   LocateFixed,
@@ -52,6 +54,8 @@ export default function Transcript({
   onBack,
   onBin,
   tools,
+  onParted,
+  onTwin,
   onChanged,
   at: openAt,
   onFocus,
@@ -68,6 +72,8 @@ export default function Transcript({
   onBack: () => void
   onBin: (title: string) => void
   tools: (Act | false)[]
+  onParted: (id: number) => void
+  onTwin?: () => void
   onChanged: () => void
   at?: number
   onFocus?: () => void
@@ -461,6 +467,20 @@ export default function Transcript({
             <Sparkles size={13} className={thinking ? "animate-pulse" : ""} />
             {thinking ? t("Готую підсумок…") : t("Оновити підсумок")}
           </button>
+          {onTwin && (
+            <button className="ui-chip twin-chip" onClick={onTwin}>
+              <Link2 size={13} /> {t("Одна зустріч чи дві?")}
+            </button>
+          )}
+          {!!meeting.parts && meeting.status === "done" && (
+            <button
+              className="ui-chip"
+              title={t("Повернути два окремі записи, якими вони були")}
+              onClick={() => Meetings.Unjoin(id, true).then(onParted, (e) => setProblem(why(e)))}
+            >
+              <Split size={13} /> {t("Роз’єднати")}
+            </button>
+          )}
         </div>
       </div>
       {meeting.status !== "done" && (

@@ -679,6 +679,7 @@ export class Outstanding {
     "title": string;
     "started": string;
     "index": number;
+    "mine": boolean;
     "task": string;
     "owner": string;
     "due": string;
@@ -700,6 +701,9 @@ export class Outstanding {
         }
         if (!("index" in $$source)) {
             this["index"] = 0;
+        }
+        if (!("mine" in $$source)) {
+            this["mine"] = false;
         }
         if (!("task" in $$source)) {
             this["task"] = "";
@@ -724,6 +728,12 @@ export class Outstanding {
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         return new Outstanding($$parsedSource as Partial<Outstanding>);
     }
+}
+
+export interface Pair {
+    "first": number;
+    "second": number;
+    "gap": number;
 }
 
 /**
@@ -818,6 +828,7 @@ export class Recording {
     "filed"?: string;
     "guess"?: number;
     "score"?: number;
+    "parts"?: number;
 
     /** Creates a new Recording instance. */
     constructor($$source: Partial<Recording> = {}) {
@@ -1016,6 +1027,7 @@ export class Source {
     "audio": string;
     "start": number;
     "finish": number;
+    "was"?: number;
 
     /** Creates a new Source instance. */
     constructor($$source: Partial<Source> = {}) {

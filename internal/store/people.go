@@ -46,6 +46,7 @@ type Source struct {
 	Audio     string  `json:"audio"`
 	Start     float64 `json:"start"`
 	Finish    float64 `json:"finish"`
+	Was       int64   `json:"was,omitempty"`
 }
 
 // People lists enrolled speakers with the samples that still stand. One from a
@@ -90,7 +91,8 @@ func (d *DB) People() ([]Person, error) {
 func (d *DB) everyone() ([]Person, error) {
 	rows, err := d.sql.Query(`
 		SELECT p.id, p.name, p.voiceprints, p.colour, p.sources,
-		       (SELECT COUNT(DISTINCT recording) FROM turns WHERE speaker = p.name)
+		       (SELECT COUNT(DISTINCT t.recording) FROM turns t JOIN recordings r ON r.id = t.recording
+		        WHERE t.speaker = p.name AND r.deleted IS NULL)
 		FROM people p ORDER BY p.name`)
 	if err != nil {
 		return nil, err

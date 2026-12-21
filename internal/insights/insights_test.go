@@ -246,3 +246,32 @@ func cosine(a, b []float32) float64 {
 	}
 	return dot
 }
+
+func TestAutomaticWorkUsesTheLightModelAndFallsBackToTheMainOne(t *testing.T) {
+	var asked []string
+	refuse := false
+	c := &Client{language: "Ukrainian", provider: "copilot", model: "big", ask: func(_ context.Context, p prompt) (string, spent, error) {
+		asked = append(asked, p.model)
+		if refuse && p.model != "" {
+			return "", spent{}, errors.New("no such model")
+		}
+		return "ok", spent{}, nil
+	}}
+	c.auto = c.with(Light)
+	for range 2 {
+		if _, err := c.Auto().Ask(context.Background(), "i", "x"); err != nil {
+			t.Fatal(err)
+		}
+		refuse = true
+	}
+	if _, err := c.Ask(context.Background(), "i", "x"); err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{Light, Light, "", ""}; !slices.Equal(asked, want) {
+		t.Fatalf("models asked %q, want %q", asked, want)
+	}
+	c.provider = "openai"
+	if c.with(Light) != c {
+		t.Fatal("another provider was sent a Copilot model")
+	}
+}

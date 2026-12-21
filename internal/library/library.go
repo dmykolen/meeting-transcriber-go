@@ -291,12 +291,15 @@ func (l *Library) Wake() {
 
 // Run works through the queue until the context is cancelled.
 func (l *Library) Run(ctx context.Context) {
+	if err := l.db.Resume(); err != nil {
+		slog.Warn("could not pick up the summaries interrupted by quitting", "err", err)
+	}
 	summaries, written := make(chan transcript, 1), make(chan struct{})
 	go func() {
 		defer close(written)
 		for s := range summaries {
 			if ctx.Err() == nil {
-				l.finish(s.id, l.summarise(ctx, s.id, s.turns))
+				l.finish(s.id, l.summarise(ctx, s.id, s.turns, s.owed))
 			}
 		}
 	}()
@@ -316,12 +319,13 @@ func (l *Library) Run(ctx context.Context) {
 				l.mu.Lock()
 				l.summarising, l.finished = append(l.summarising, id), time.Now()
 				l.mu.Unlock()
-				summaries <- transcript{id, turns}
+				summaries <- transcript{id, turns, false}
 			}
 			if ctx.Err() != nil {
 				return
 			}
 		}
+		l.repay(summaries)
 		// While something records, look again every second: the wake a
 		// finished recording sends arrives before the recorder says it has
 		// stopped, and a dictated note then waited half a minute for no reason.
@@ -338,9 +342,12 @@ func (l *Library) Run(ctx context.Context) {
 	}
 }
 
+const week = 7 * 24 * time.Hour
+
 type transcript struct {
 	id    int64
 	turns []engine.Turn
+	owed  bool
 }
 
 func (l *Library) finish(id int64, err error) {
@@ -353,6 +360,7 @@ func (l *Library) finish(id int64, err error) {
 	l.rush = slices.DeleteFunc(l.rush, func(r int64) bool { return r == id })
 	l.summarising = slices.DeleteFunc(l.summarising, func(r int64) bool { return r == id })
 	l.finished = time.Now()
+	l.Wake()
 }
 
 func (l *Library) Pending(id int64) bool {
@@ -725,18 +733,23 @@ func (l *Library) Summarise(ctx context.Context, id int64) error {
 	if !l.AI().Ready() {
 		return errors.New("Підсумки вимкнено: оберіть AI у параметрах")
 	}
-	rows, err := l.db.Turns(id)
+	turns, err := l.heard(id)
 	if err != nil {
 		return err
-	}
-	turns := make([]engine.Turn, len(rows))
-	for i, r := range rows {
-		turns[i] = engine.Turn{Start: r.Start, End: r.End, Speaker: r.Speaker, Text: r.Text}
 	}
 	if len(turns) == 0 {
 		return errors.New("there is no transcript to summarise")
 	}
-	return l.summarise(ctx, id, turns)
+	return l.summarise(ctx, id, turns, false)
+}
+
+func (l *Library) heard(id int64) ([]engine.Turn, error) {
+	rows, err := l.db.Turns(id)
+	turns := make([]engine.Turn, len(rows))
+	for i, r := range rows {
+		turns[i] = engine.Turn{Start: r.Start, End: r.End, Speaker: r.Speaker, Text: r.Text}
+	}
+	return turns, err
 }
 
 func values(m map[string]store.Guess) []string {
@@ -759,16 +772,16 @@ func (l *Library) known() []string {
 
 // compose is what the model makes of a recording: a meeting's summary, or a
 // note written out as its speaker would have typed it.
-func (l *Library) compose(ctx context.Context, r *store.Recording, turns []insights.Turn) (*insights.Summary, error) {
+func (l *Library) compose(ctx context.Context, ai *insights.Client, r *store.Recording, turns []insights.Turn) (*insights.Summary, error) {
 	if r.Kind == store.Note {
-		return l.AI().Polish(ctx, turns, r.Started)
+		return ai.Polish(ctx, turns, r.Started)
 	}
-	return l.AI().Summarise(ctx, turns, l.known())
+	return ai.Summarise(ctx, turns, l.known())
 }
 
 // summarise adds summary artifacts without failing an otherwise usable
 // recording.
-func (l *Library) summarise(ctx context.Context, id int64, turns []engine.Turn) error {
+func (l *Library) summarise(ctx context.Context, id int64, turns []engine.Turn, owed bool) error {
 	if !l.worth(id, turns) {
 		return l.db.Progress(id, store.Done, 1)
 	}
@@ -786,10 +799,15 @@ func (l *Library) summarise(ctx context.Context, id int64, turns []engine.Turn) 
 	}
 	slog.Info("summary started", "id", id, "kind", rec.Kind, "turns", len(turns))
 	began := time.Now()
-	summary, err := l.compose(ctx, rec, said)
+	summary, err := l.compose(ctx, l.AI().Auto(), rec, said)
 	if err != nil {
 		slog.Warn("summary finished", "id", id, "took", time.Since(began).Round(time.Millisecond),
 			"status", "failed", "err", err)
+		if rec.Summary == nil || owed {
+			if err := l.db.Owe(id, time.Now()); err != nil {
+				return err
+			}
+		}
 		return l.db.Progress(id, store.Done, 1)
 	}
 	if err := l.db.SaveSummary(id, translate(summary)); err != nil {
@@ -799,6 +817,9 @@ func (l *Library) summarise(ctx context.Context, id int64, turns []engine.Turn) 
 		"status", "ok", "title", summary.Title, "actions", len(summary.ActionItems))
 	if err := l.Place(ctx, id); err != nil {
 		slog.Warn("no project picked", "id", id, "err", err)
+	}
+	if owed && time.Since(rec.Started) > week {
+		return l.db.Progress(id, store.Done, 1)
 	}
 	// Advance the project document, but do not fail the recording if that step
 	// breaks.
@@ -872,12 +893,8 @@ func (l *Library) Empty(olderThan time.Duration) (int, error) {
 		return 0, err
 	}
 	for _, r := range buried {
-		if _, err := l.db.Delete(r.ID); err != nil {
+		if err := l.purge(r); err != nil {
 			return 0, err
-		}
-		if r.Audio != "" {
-			_ = os.Remove(filepath.Join(l.dir, r.Audio))
-			_ = os.Remove(filepath.Join(filepath.Dir(l.dir), "cache", r.Audio))
 		}
 	}
 	if len(buried) > 0 {

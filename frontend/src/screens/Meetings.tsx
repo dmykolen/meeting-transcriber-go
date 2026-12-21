@@ -6,7 +6,9 @@ import {
   FileAudio,
   FilePlus2,
   FolderInput,
+  Link2,
   Mic,
+  PenLine,
   Trash,
   Undo2,
   Zap,
@@ -21,6 +23,8 @@ import {
   type Mark,
   type Recording,
   sorting as sortState,
+  unwritten,
+  type Pair,
 } from "../api"
 import { colourOf } from "../colours"
 import Timeline from "../components/EdgeTimeline"
@@ -32,7 +36,9 @@ import LiveNow from "../components/LiveNow"
 import Head, { Tools, type Act } from "../components/Head"
 import Undo from "../components/Undo"
 import Filing, { picked, pickedNote } from "../components/Filing"
+import Pairs from "../components/Pairs"
 import Sorter from "../components/Sorter"
+import Unwritten from "../components/Unwritten"
 import Transcript from "./Transcript"
 import Project from "./Project"
 import { t } from "../i18n"
@@ -81,6 +87,10 @@ export default function Workspace({
   const [sorting, setSorting] = useState<Awaited<ReturnType<typeof sortState>> | null>(null)
   const [ai, setAI] = useState(false)
   const [sorter, setSorter] = useState(false)
+  const [pairs, setPairs] = useState<Pair[]>([])
+  const [pairing, setPairing] = useState<number | null>(null)
+  const [gaps, setGaps] = useState<Awaited<ReturnType<typeof unwritten>> | null>(null)
+  const [writing, setWriting] = useState(false)
 
   const [range, setRange] = useState<[string, string] | null>(null)
   /** A topic the list is narrowed to, as the summaries spell it. */
@@ -127,6 +137,8 @@ export default function Workspace({
     Api.Backlog().then(setBacklog)
     sortState().then(setSorting, () => {})
     Api.Summaries().then(setAI)
+    Api.Pairs().then((p) => setPairs((p as Pair[]) ?? []))
+    unwritten().then(setGaps, () => {})
   }, [binned])
 
   useEffect(() => {
@@ -237,8 +249,10 @@ export default function Workspace({
               {when(held[0].started)}
               <span className="tabular-nums">{held.length}</span>
             </h2>
-            {held.map((r) => (
+            {held.map((r, i) => (
               <Row
+                twin={!binned && pairs.some((p) => p.second === r.id && p.first === held[i + 1]?.id)}
+                onTwin={() => setPairing(r.id)}
                 key={r.id}
                 recording={r}
                 groups={groups}
@@ -291,6 +305,23 @@ export default function Workspace({
         count: sorting.total ? sorting.total - sorting.done : sorting.left,
         on: sorting.total > 0,
         onClick: () => !sorting.total && setSorter(true),
+      },
+    !binned &&
+      !!gaps?.count && {
+        label: gaps.asked
+          ? t("Дописую підсумки, лишилось {n}", { n: gaps.count })
+          : t("Дописати підсумки"),
+        Icon: PenLine,
+        count: gaps.count,
+        on: gaps.asked > 0,
+        onClick: () => !gaps.asked && setWriting(true),
+      },
+    !binned &&
+      pairs.length > 0 && {
+        label: t("Одна зустріч чи дві?"),
+        Icon: Link2,
+        count: pairs.length,
+        onClick: () => setPairing(pairs[0].second),
       },
     {
       label: t("Кошик"),
@@ -415,6 +446,15 @@ export default function Workspace({
               onBin={(title) => bin(open, title)}
               tools={tools}
               onChanged={load}
+              onParted={(id) => {
+                setOpen(id)
+                load()
+              }}
+              onTwin={
+                pairs.some((p) => p.first === open || p.second === open)
+                  ? () => setPairing(pairs.find((p) => p.first === open || p.second === open)!.second)
+                  : undefined
+              }
             />
           ) : project !== null ? (
             <Project
@@ -505,6 +545,19 @@ export default function Workspace({
         </Confirm>
       )}
       {drag.card}
+      {writing && gaps && (
+        <Unwritten {...gaps} onClose={() => setWriting(false)} onChanged={load} />
+      )}
+      {pairing !== null && (
+        <Pairs
+          pairs={pairs}
+          start={pairing}
+          groups={groups}
+          onChanged={load}
+          onOpen={setOpen}
+          onClose={() => setPairing(null)}
+        />
+      )}
       {sorter && <Sorter groups={groups} onClose={() => setSorter(false)} onChanged={load} />}
 
       <Undo
@@ -621,12 +674,16 @@ function Row({
   on,
   lit,
   binned,
+  twin,
+  onTwin,
   onLight,
   onOpen,
   onLift,
   onFile,
   onRestore,
 }: {
+  twin: boolean
+  onTwin: () => void
   recording: Recording
   groups: Group[]
   on: boolean
@@ -691,6 +748,7 @@ function Row({
                 <span className="tabular-nums">{length(recording.duration)}</span>
               </>
             )}
+            {!!recording.parts && <Link2 size={10} aria-label={t("Об’єднана з двох записів")} />}
             {recording.speakers?.length ? (
               <>
                 <span>·</span>
@@ -708,6 +766,12 @@ function Row({
           </span>
         </button>
 
+        {twin && (
+          <button data-row-action className="twin" title={t("Можливо, це одна зустріч")} onClick={onTwin}>
+            <Link2 size={11} />
+            <span>{t("Одна зустріч?")}</span>
+          </button>
+        )}
         <span
           data-row-action
           className="pointer-events-none absolute inset-y-0 right-1.5 flex items-center"

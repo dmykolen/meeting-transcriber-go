@@ -147,6 +147,14 @@ filing by hand (`Meetings.File`). Meetings waiting since before this are sorted
 from the Library header (`Meetings.TrySort`, `Meetings.SortAll`). See "Filing
 meetings into projects" in [decisions](decisions.md).
 
+A failed automatic summary is owed (`recordings.owed`, `owed_at`) and the queue
+asks for it again (`Library.repay`). `insights.Client.Auto` is the client with
+the model of automatic work; it falls back to the main one.
+
+Two recordings the owner calls one meeting are joined into a new recording
+(`Library.Join`); the parts keep their rows with `joined` pointing at it, out of
+every list and search, and `Library.Unjoin` brings them back.
+
 ## Search and Ask
 
 - Exact search is local.

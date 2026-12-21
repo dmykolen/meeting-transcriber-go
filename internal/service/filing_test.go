@@ -152,7 +152,7 @@ func TestDeletingAProjectFreesWhatTheAppFiledAndKeepsWhatTheOwnerDid(t *testing.
 			t.Fatal(placed, err)
 		}
 	}
-	if err := m.File(hand.ID, g.ID); err != nil {
+	if err := m.db.Assign(hand.ID, g.ID); err != nil {
 		t.Fatal(err)
 	}
 	if err := m.DropGroup(g.ID); err != nil {

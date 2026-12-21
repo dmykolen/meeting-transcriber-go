@@ -657,6 +657,35 @@ export default function Settings({ onOpen }: { onOpen: (id: number, kind: Record
                 }
               />
             </Row>
+            {values.aiProvider === "copilot" && !!account?.login && values.summarise !== "never" && (
+              <Row
+                label={t("Модель автоматичних підсумків")}
+                hint={
+                  values.autoModel === "gpt-6-luna"
+                    ? t("Luna пише коротше й коштує приблизно в 20 разів менше за Sol. Підсумок за кнопкою пише модель, обрана вище.")
+                    : t("Лише для підсумків, які застосунок пише сам. Підсумок за кнопкою пише модель, обрана вище.")
+                }
+              >
+                <select
+                  aria-label={t("Модель автоматичних підсумків")}
+                  value={values.autoModel}
+                  onChange={(e) => save({ ...values, autoModel: e.target.value })}
+                  className="w-44 rounded-lg border border-line/60 bg-surface/60 px-2 py-1.5 text-[12px] outline-none transition-colors focus:border-accent/50"
+                >
+                  <option value="">{t("Та сама, що й вище")}</option>
+                  {[...account.models]
+                    .sort((a, b) => b.name.localeCompare(a.name, "en", { numeric: true }))
+                    .map((m) => (
+                      <option key={m.id} value={m.id} disabled={!m.enabled}>
+                        {m.enabled ? m.name : t("{name} — не ввімкнена", { name: m.name })}
+                      </option>
+                    ))}
+                  {!account.models.some((m) => m.id === values.autoModel) && values.autoModel && (
+                    <option value={values.autoModel}>{values.autoModel}</option>
+                  )}
+                </select>
+              </Row>
+            )}
             <Row
               label={t("Індекс розшифровок")}
               hint={t("Оновити старі розшифровки. Решта архіву індексується під час пошуку за змістом.")}

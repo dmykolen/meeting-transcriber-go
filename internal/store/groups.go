@@ -203,7 +203,9 @@ func (d *DB) DropGroup(id int64) error {
 }
 
 // Bin lists recordings that were deleted but not yet purged.
-func (d *DB) Bin() ([]Recording, error) { return d.list(`WHERE deleted IS NOT NULL`, -1) }
+func (d *DB) Bin() ([]Recording, error) {
+	return d.list(`WHERE r.deleted IS NOT NULL AND r.joined IS NULL`, -1)
+}
 
 // Bury moves a recording to the bin.
 func (d *DB) Bury(id int64) error {
@@ -221,7 +223,7 @@ func (d *DB) Restore(id int64) error {
 func (d *DB) Buried(olderThan time.Duration) ([]Recording, error) {
 	cutoff := time.Now().Add(-olderThan).Unix()
 	rows, err := d.sql.Query(
-		`SELECT id, audio FROM recordings WHERE deleted IS NOT NULL AND deleted <= ?`, cutoff)
+		`SELECT id, audio FROM recordings WHERE deleted IS NOT NULL AND joined IS NULL AND deleted <= ?`, cutoff)
 	if err != nil {
 		return nil, err
 	}

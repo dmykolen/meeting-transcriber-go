@@ -297,6 +297,7 @@ export class Meeting {
     "filed"?: string;
     "guess"?: number;
     "score"?: number;
+    "parts"?: number;
     "transcript": store$0.Turn[];
 
     /**
@@ -361,7 +362,7 @@ export class Meeting {
         const $$createField11_0 = $$createType8;
         const $$createField12_0 = $$createType0;
         const $$createField13_0 = $$createType9;
-        const $$createField19_0 = $$createType11;
+        const $$createField20_0 = $$createType11;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("summary" in $$parsedSource) {
             $$parsedSource["summary"] = $$createField11_0($$parsedSource["summary"]);
@@ -373,7 +374,7 @@ export class Meeting {
             $$parsedSource["guesses"] = $$createField13_0($$parsedSource["guesses"]);
         }
         if ("transcript" in $$parsedSource) {
-            $$parsedSource["transcript"] = $$createField19_0($$parsedSource["transcript"]);
+            $$parsedSource["transcript"] = $$createField20_0($$parsedSource["transcript"]);
         }
         return new Meeting($$parsedSource as Partial<Meeting>);
     }
@@ -422,6 +423,7 @@ export class Settings {
      */
     "updates": boolean;
     "autoProjects": boolean;
+    "autoModel": string;
 
     /**
      * "openai", "copilot" or "local"
@@ -508,6 +510,9 @@ export class Settings {
         }
         if (!("autoProjects" in $$source)) {
             this["autoProjects"] = false;
+        }
+        if (!("autoModel" in $$source)) {
+            this["autoModel"] = "";
         }
         if (!("aiProvider" in $$source)) {
             this["aiProvider"] = "";
@@ -943,6 +948,7 @@ export class VoiceNote {
     "filed"?: string;
     "guess"?: number;
     "score"?: number;
+    "parts"?: number;
 
     /**
      * Said is the transcript, while there is no written note to read instead.

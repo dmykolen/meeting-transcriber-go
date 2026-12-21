@@ -78,6 +78,7 @@ type AI struct {
 	CopilotModel string `toml:"copilot_model"` // empty lets Copilot choose
 	LocalModel   string `toml:"local_model"`   // a .gguf link; empty is the built-in small model
 	Embeddings   string `toml:"embeddings"`    // "openai" or "local"
+	AutoModel    string `toml:"auto_model"`
 }
 
 // Providers and Embedders are the values the AI settings accept.
@@ -166,7 +167,7 @@ func Defaults() Config {
 			Ring:        Duration{10 * time.Minute},
 		},
 		Keep:  Keep{AudioDays: 30},
-		AI:    AI{Provider: "openai", Embeddings: "openai"},
+		AI:    AI{Provider: "openai", Embeddings: "openai", AutoModel: "gpt-6-luna"},
 		Queue: Queue{When: "after", At: "19:00"},
 
 		AutoProjects: true,
@@ -271,7 +272,9 @@ func write(path string, cfg Config) error {
 # [keep]        audio_days = 0 keeps recordings for ever.
 # [ai]          provider "openai", "copilot" (your GitHub Copilot) or "local"
 #               (a model on this Mac); embeddings "openai" or "local" make the
-#               vectors behind search by meaning.
+#               vectors behind search by meaning. auto_model is the Copilot
+#               model of the summaries the app writes by itself; empty is the
+#               one in copilot_model.
 # [queue]       when recordings are transcribed: "after" each one, "at" a time
 #               of day (at = "19:00"), or "idle" — once nobody has used the Mac
 #               for five minutes and nothing else keeps it busy.

@@ -37,5 +37,6 @@ export {
 } from "./models.js";
 
 export type {
-    Filing
+    Filing,
+    Pair
 } from "./models.js";

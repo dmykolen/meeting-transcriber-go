@@ -68,16 +68,16 @@ func (d *DB) Last(task string) (Call, error) {
 	return c, err
 }
 
-func (d *DB) Typical(provider string, since time.Time, tasks ...string) (Call, int, error) {
+func (d *DB) Typical(provider, model string, since time.Time, tasks ...string) (Call, int, error) {
 	var c Call
 	var n int
 	var seconds float64
-	args := []any{provider, since.Unix()}
+	args := []any{provider, model, model, since.Unix()}
 	for _, t := range tasks {
 		args = append(args, t)
 	}
 	err := d.sql.QueryRow(`SELECT COUNT(*), COALESCE(AVG(input), 0), COALESCE(AVG(output), 0), COALESCE(AVG(credits), 0),
-		COALESCE(AVG(seconds), 0) FROM usage WHERE provider = ? AND at >= ? AND failed = '' AND task IN (`+
+		COALESCE(AVG(seconds), 0) FROM usage WHERE provider = ? AND (? = '' OR model = ?) AND at >= ? AND failed = '' AND task IN (`+
 		strings.TrimSuffix(strings.Repeat("?, ", len(tasks)), ", ")+`)`, args...).Scan(&n, &c.Input, &c.Output, &c.Credits, &seconds)
 	c.Provider, c.Took = provider, time.Duration(seconds*float64(time.Second))
 	return c, n, err

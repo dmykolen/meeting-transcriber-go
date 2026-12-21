@@ -33,6 +33,7 @@ type Setup struct {
 
 	OpenAIKey, OpenAIModel string
 	CopilotModel           string
+	AutoModel              string
 	Copilot, CopilotHome   string // the copilot executable and its own state folder
 	Server                 string // the llama-server executable
 	Chat, Vectors          string // the local model files
@@ -76,6 +77,8 @@ type Client struct {
 	Vectors string
 	stop    []func()
 	failed  atomic.Pointer[string]
+	auto    *Client
+	main    *Client
 }
 
 // prompt is one request; schema, when set, is the JSON shape the reply takes.
@@ -116,7 +119,32 @@ func New(s Setup) *Client {
 		c.embed, c.query, c.Vectors, c.embedder = h.vectors, localQuery, localVectors, [2]string{"local", filepath.Base(s.Vectors)}
 		c.stop = append(c.stop, h.close)
 	}
+	c.auto = c.with(s.AutoModel)
 	return c
+}
+
+func (c *Client) Auto() *Client {
+	if c == nil || c.auto == nil {
+		return c
+	}
+	return c.auto
+}
+
+func (c *Client) with(model string) *Client {
+	if c.provider != "copilot" || model == "" || model == c.model {
+		return c
+	}
+	return &Client{language: c.language, provider: c.provider, model: model, usage: c.usage, main: c,
+		ask: func(ctx context.Context, p prompt) (string, spent, error) {
+			p.model = model
+			out, used, err := c.ask(ctx, p)
+			if err == nil || ctx.Err() != nil {
+				return out, used, err
+			}
+			slog.Warn("the light model refused, asking the main one", "model", model, "main", c.model, "err", err)
+			p.model = ""
+			return c.ask(ctx, p)
+		}}
 }
 
 // Ready reports whether summaries and answers can be made.
@@ -150,8 +178,7 @@ func (c *Client) generate(ctx context.Context, p prompt) (string, error) {
 		return "", ErrNoKey
 	}
 	task := cmp.Or(p.name, "answer")
-	model := cmp.Or(p.model, c.model)
-	log := slog.With("task", task, "provider", c.provider, "model", model)
+	log := slog.With("task", task, "provider", c.provider, "model", c.model)
 	log.Info("LLM request started", "input_chars", len(p.input))
 	began := time.Now()
 	out, used, err := c.ask(ctx, p)
@@ -164,8 +191,8 @@ func (c *Client) generate(ctx context.Context, p prompt) (string, error) {
 		log.Info("LLM request finished", "took", took, "status", "ok", "reply_chars", len(out),
 			"tokens_in", used.input, "tokens_out", used.output)
 	}
-	c.failed.Store(&problem)
-	c.record(task, c.provider, model, used, took, err)
+	cmp.Or(c.main, c).failed.Store(&problem)
+	c.record(task, c.provider, c.model, used, took, err)
 	return out, err
 }
 

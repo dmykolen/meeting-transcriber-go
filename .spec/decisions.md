@@ -225,7 +225,8 @@ owner confirms by ear, kept in `exp/truth/`; it has not been started.
   recordings already transcribed go on during it, as the summary of a job in
   flight always did.
 - Quitting leaves the recordings waiting for their summaries "summarising"; the
-  next start transcribes them again, as it does one interrupted midway.
+  next start keeps their transcripts and only writes the summaries
+  (`Store.Resume`). One interrupted while being transcribed starts again.
 - Active recording prevents new historical backlog jobs from starting. An
   already-running job is not preempted.
 - Processing is heavy: two back-to-back meetings (1 h and 48 min) kept the Mac
@@ -382,6 +383,65 @@ a small project that also touched another (62%), and a private talk (no
 project, 99%). The owner wanted no larger run. Filing starts at 80% because the
 plain one got 86; that is a choice from three answers, not a measured precision.
 A wrong filing costs one ✗.
+
+## Joining the parts of a long meeting
+
+Example: a meeting of 1 h 40 min is recorded as a file of an hour and one of 40
+minutes, because the recorder starts a new file every hour. The list shows a
+link between the two rows; pressing it asks "One meeting or two?".
+
+- The app never joins by itself (owner, 2026-12-21): a recording at 15:00 and
+  one at 16:00 may be entirely different meetings. It offers a pair when the
+  first part is at least 55 minutes long and the second starts within 90
+  seconds of its end (`Store.Pairs`). On the owner's archive that is 60 pairs,
+  58 of them with a gap of 2 seconds or less.
+- The panel shows what the answer needs: the last eight minutes of the first
+  part and the first eight of the second, coloured by voice, the last and first
+  lines said, the pause, the named voices heard in both, and whether the
+  projects differ. A meeting answered "two meetings" is not offered again.
+- Joining makes a new recording and hides the two originals, so everything can
+  be brought back (`Library.Unjoin`). It moves the transcript, the sound,
+  the notes and the voices of the second part by the length of the first, and
+  matches unnamed voices across the parts by their voiceprint. The two
+  summaries are put one after the other at once, then the AI writes one summary
+  from the whole transcript, unless a task was already ticked. The project's
+  document names the joined meeting in place of both parts.
+- The sound of a joined meeting takes its space twice, joined and in parts,
+  until the audio retention date.
+- Checked on a copy of the owner's archive: recordings 504 and 505 (3,605 s and
+  3,600 s) made one of 7,205 s, with the samples of both files byte for byte.
+
+## Summaries that failed
+
+- A failed AI request used to leave the recording done and without a summary
+  for good: 26 meetings, 12.8 hours, on 2026-12-21. A failed automatic summary
+  is now asked for again after 10 minutes, 1 hour, 6 hours, then once a day for
+  four days (`Store.Owe`), one at a time and only while no other is written.
+- Old ones are written on a button in the Recordings header, which shows how
+  many, how many hours, and the usual price of a summary times their number.
+- A summary written more than a week late does not change its project's
+  document: the document would take old news for the present state.
+  "Rebuild" in the project puts it in its place in time.
+
+## The model of automatic summaries
+
+- Summaries the app writes by itself use GPT-6 Luna by default, on GitHub
+  Copilot only; one asked for by hand uses the main model. The choice is in
+  Settings, "Same as above" included. When Luna fails, the main model answers.
+- Price, from the owner's usage: about 0.24 AI Credits a summary on Luna, about
+  5 on GPT-6 Sol.
+- Read side by side on meetings 493, 497 and 503 (`exp/out/22-summaries.md`):
+  Luna's overview, decisions and questions are as good and true to the
+  transcript, but it names fewer tasks and writes shorter chapters. The project
+  document stays on the main model (owner, 2026-12-21).
+
+## The to-do list
+
+- 1,396 of 1,400 tasks were open on 2026-12-21, 962 older than 30 days. The app
+  does not mark a task done; it shows the owner's own of the last two weeks
+  first, everyone's of the last month second, and older ones in Archive, which
+  search still finds. The bars above the list are weeks; the lit ones are the
+  weeks on show.
 
 ## UI behavior
 

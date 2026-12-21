@@ -3,7 +3,6 @@ package insights
 import (
 	"cmp"
 	"context"
-	"encoding/json"
 	"fmt"
 	"slices"
 	"strings"
@@ -274,21 +273,13 @@ func (c *Client) Pick(ctx context.Context, projects, recording string) (*Pick, e
 	if !c.Ready() {
 		return nil, ErrNoKey
 	}
-	ask := prompt{instructions: fmt.Sprintf(pickPrompt, c.language), input: projects + "\n\n" + recording,
-		name: "project_filing", schema: picking}
-	if c.provider == "copilot" {
-		ask.model = Light
-	}
-	reply, err := c.generate(ctx, ask)
-	if err != nil {
-		return nil, err
-	}
 	var out struct {
 		Project    float64 `json:"project"`
 		Confidence float64 `json:"confidence"`
 		Why        string  `json:"why"`
 	}
-	if err := json.Unmarshal([]byte(reply), &out); err != nil {
+	if err := c.with(Light).Structured(ctx, fmt.Sprintf(pickPrompt, c.language), projects+"\n\n"+recording,
+		"project_filing", picking, &out); err != nil {
 		return nil, err
 	}
 	return &Pick{Project: int64(out.Project), Confidence: min(max(out.Confidence, 0), 100) / 100, Why: out.Why}, nil
