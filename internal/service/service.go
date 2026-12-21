@@ -673,6 +673,8 @@ type Settings struct {
 
 	Updates bool `json:"updates"` // look for a newer version every hour
 
+	AutoProjects bool `json:"autoProjects"`
+
 	AIProvider   string `json:"aiProvider"`   // "openai", "copilot" or "local"
 	CopilotModel string `json:"copilotModel"` // empty lets Copilot choose
 	LocalModel   string `json:"localModel"`   // a .gguf link; empty is the built-in model
@@ -716,6 +718,7 @@ func (m *Meetings) Settings() Settings {
 		Preroll:       int(m.config.Listen.Preroll.Seconds()),
 		KeepAudioDays: m.config.Keep.AudioDays,
 		Updates:       !m.config.NoUpdates,
+		AutoProjects:  m.config.AutoProjects,
 		Folder:        m.dir,
 	}
 }
@@ -770,6 +773,8 @@ func (m *Meetings) SaveSettings(s Settings) error {
 	m.config.Listen.System = s.System
 	m.config.Keep.AudioDays = s.KeepAudioDays
 	m.config.NoUpdates = !s.Updates
+	m.config.AutoProjects = s.AutoProjects
+	m.lib.Filing(s.AutoProjects)
 	// Pause rather than tear the recorder down; reopening devices would retrigger
 	// a slow permissioned path.
 	if m.ears != nil {

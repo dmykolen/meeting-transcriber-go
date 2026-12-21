@@ -35,3 +35,7 @@ export {
     Voice,
     Week
 } from "./models.js";
+
+export type {
+    Filing
+} from "./models.js";

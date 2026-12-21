@@ -217,7 +217,7 @@ export default function App() {
                     <p className="reader-loading">{t("Відкриваю параметри…")}</p>
                   }
                 >
-                  <SettingsScreen />
+                  <SettingsScreen onOpen={(id, kind) => (kind === "note" ? showNote(id) : show(id))} />
                 </Suspense>
               )}
             </motion.div>

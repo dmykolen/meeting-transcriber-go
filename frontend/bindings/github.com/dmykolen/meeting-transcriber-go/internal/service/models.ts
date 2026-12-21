@@ -421,6 +421,7 @@ export class Settings {
      * look for a newer version every hour
      */
     "updates": boolean;
+    "autoProjects": boolean;
 
     /**
      * "openai", "copilot" or "local"
@@ -504,6 +505,9 @@ export class Settings {
         }
         if (!("updates" in $$source)) {
             this["updates"] = false;
+        }
+        if (!("autoProjects" in $$source)) {
+            this["autoProjects"] = false;
         }
         if (!("aiProvider" in $$source)) {
             this["aiProvider"] = "";

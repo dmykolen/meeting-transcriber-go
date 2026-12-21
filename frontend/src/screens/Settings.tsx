@@ -34,6 +34,7 @@ import {
   type Group,
   type MCPState,
   type Person,
+  type Recording,
   type Settings as Values,
   type SetupState,
   type Source,
@@ -41,6 +42,7 @@ import {
 } from "../api"
 import { colourOf, picked, tone, wash } from "../colours"
 import { setLang, t, tr, windows } from "../i18n"
+import Filings from "../components/Filings"
 import Head from "../components/Head"
 import Paint from "../components/Paint"
 import Snippet from "../components/Snippet"
@@ -48,7 +50,8 @@ import Usage from "../components/Usage"
 
 const SettingLabel = createContext("")
 
-export default function Settings() {
+export default function Settings({ onOpen }: { onOpen: (id: number, kind: Recording["kind"]) => void }) {
+  const [journal, setJournal] = useState(false)
   const [values, setValues] = useState<Values | null>(null)
   const [saved, setSaved] = useState(false)
   const [people, setPeople] = useState<Person[]>([])
@@ -456,6 +459,25 @@ export default function Settings() {
           </Group>
 
           <Group title={t("Проєкти")} Icon={FolderOpen}>
+            <Row
+              label={t("Розкладати зустрічі по проєктах")}
+              hint={
+                values.aiProvider === "copilot"
+                  ? t("Після підсумку AI сам обирає проєкт. З Copilot це робить GPT-6 Luna: близько 0,05 AI Credits за зустріч.")
+                  : t("Після підсумку AI сам обирає проєкт.")
+              }
+            >
+              <Toggle on={values.autoProjects} onChange={(on) => save({ ...values, autoProjects: on })} />
+            </Row>
+            <Row
+              label={t("Що куди поклав AI")}
+              hint={t("Кожна зустріч, її проєкт, коли це сталося і наскільки AI був упевнений.")}
+            >
+              <button className="ui-chip" onClick={() => setJournal(true)}>
+                {t("Показати")}
+              </button>
+            </Row>
+            {journal && <Filings groups={projects} onOpen={onOpen} onClose={() => setJournal(false)} />}
             {projects.length === 0 ? (
               <p className="px-4 py-3 text-[12px] leading-relaxed text-faint">
                 {t("Створіть проєкт у Dock і додайте до нього зустрічі.")}

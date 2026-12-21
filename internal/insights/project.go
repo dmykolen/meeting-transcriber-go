@@ -3,6 +3,7 @@ package insights
 import (
 	"cmp"
 	"context"
+	"encoding/json"
 	"fmt"
 	"slices"
 	"strings"
@@ -261,6 +262,8 @@ func Held(status string, lines []Line) string {
 	return b.String()
 }
 
+const Light = "gpt-6-luna"
+
 type Pick struct {
 	Project    int64
 	Confidence float64
@@ -271,12 +274,21 @@ func (c *Client) Pick(ctx context.Context, projects, recording string) (*Pick, e
 	if !c.Ready() {
 		return nil, ErrNoKey
 	}
+	ask := prompt{instructions: fmt.Sprintf(pickPrompt, c.language), input: projects + "\n\n" + recording,
+		name: "project_filing", schema: picking}
+	if c.provider == "copilot" {
+		ask.model = Light
+	}
+	reply, err := c.generate(ctx, ask)
+	if err != nil {
+		return nil, err
+	}
 	var out struct {
 		Project    float64 `json:"project"`
 		Confidence float64 `json:"confidence"`
 		Why        string  `json:"why"`
 	}
-	if err := c.Structured(ctx, pickPrompt, projects+"\n\n"+recording, "project_filing", picking, &out); err != nil {
+	if err := json.Unmarshal([]byte(reply), &out); err != nil {
 		return nil, err
 	}
 	return &Pick{Project: int64(out.Project), Confidence: min(max(out.Confidence, 0), 100) / 100, Why: out.Why}, nil
@@ -289,7 +301,7 @@ You are given the projects, each with the recordings the owner has already filed
 Answer:
 - project: the id of the project whose work is the main subject of this recording, or 0 when none of them is: the subject is another line of work, a personal matter, or nothing usable.
 - confidence: how likely the owner is to file it there, 0 to 100. 90 or more only when the subject is unmistakably that project's work and no other project could claim it. Stay under 70 when two projects could claim it, or when the recording is short and says little. With project 0, how sure you are that no project fits.
-- why: a few words naming what decided it.
+- why: up to twelve words in %s naming what decided it, for the owner to read; never mention ids.
 
 Judge by the subject. The people, the topics and the time are clues, not proof: the same people work on several projects. How many recordings a project holds says where the owner's work mostly goes: a project with few is the right answer only for what is plainly its own, and one with nothing filed yet is known only by its name, so put there only what plainly matches that name.`
 

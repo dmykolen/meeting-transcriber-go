@@ -100,7 +100,7 @@ func main() {
 	if !c.Ready() {
 		log.Fatal("no model: give -provider copilot, or -provider local with -server and -chat")
 	}
-	name := "copilot-" + cmp.Or(*model, cfg.AI.CopilotModel)
+	name := "copilot-" + insights.Light
 	switch *provider {
 	case "local":
 		name = "local-" + filepath.Base(*chat)
@@ -121,7 +121,7 @@ func main() {
 		for _, id := range strings.Split(*ids, ",") {
 			want[strings.TrimSpace(id)] = true
 		}
-		targets = slices.DeleteFunc(slices.Clone(filed), func(r rec) bool { return !want[fmt.Sprint(r.ID)] })
+		targets = slices.DeleteFunc(append(slices.Clone(filed), loose...), func(r rec) bool { return !want[fmt.Sprint(r.ID)] })
 	}
 	targets = append(targets, loose[:min(*unfiled, len(loose))]...)
 	for i, r := range targets {

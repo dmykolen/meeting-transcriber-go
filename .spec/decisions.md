@@ -340,8 +340,8 @@ project fits, nothing changes.
   after it; confirmed voice samples work the same way. A project with nothing
   filed yet is known by its name alone.
 - It runs once per meeting, after the first summary (written by the queue or
-  accepted by hand): one request of about 2,800 tokens in and 100 out, 0.81 AI
-  Credits on gpt-6.1-sol, about 14% on top of the summary's 5.7.
+  accepted by hand): one request of about 2,900 tokens in and 200 out, 0.05 AI
+  Credits, against 5.7 for the summary itself.
 - A meeting leaving a project takes out of that project's document the lines
   only it added and no other meeting repeated, and the document forgets it
   read the meeting (`Kept.Drop`, `Library.Forget`). Lines it only repeated,
@@ -361,19 +361,27 @@ project fits, nothing changes.
 - Deleting a project frees the meetings the app filed there for sorting again;
   those the owner filed stay the owner's decision, with no project.
 
+- GitHub Copilot answers this with GPT-6 Luna (`insights.Light`), whatever model
+  writes the summaries (owner, 2026-12-21: a simple task does not need Sol). An
+  account without Luna gets an error in the log and no project; the other
+  providers use their own model.
+- Settings, Projects: a switch (`auto_projects`, on by default) and a journal.
+  Switched off, nothing is asked and "Sort into projects" is hidden; meetings
+  already filed stay. The journal ("Where AI put each meeting") keeps every
+  choice in the `filings` table: when, the meeting, the project, how sure, the
+  AI's reason in a few words, and what became of it (waiting, confirmed, moved,
+  declined). A line opens the meeting.
+
 Measured in `exp/30_filing` ([results](../exp/out/30-filing.md)) on the 98
 meetings the owner filed: always answering the biggest project is right 82% of
 the time, and no signal without a model does better (the same weekly slot 77%,
-the people heard 64%, the nearest summary by search vector 72%). Gemma 3 12B
-on this Mac was right 47% of the time and sent most of project 2's meetings to
-small projects; its answers at 90% and over were right 5 of 5, 5% of the
-meetings. gpt-6.1-sol, the owner's model, was right on the one request made
-(87%). The thresholds, 90% to file and 50% to suggest, are the prompt's own
-scale ("90 or more only when the subject is unmistakably that project's work"),
-not yet a measured precision: the run on the other 97 filed meetings costs
-about 79 AI Credits and waits for the owner's yes
-(`go run ./exp/30_filing -db <copy> -out <dir> -provider copilot`). A weak model
-gets the same thresholds; a wrong filing costs one ✗.
+the people heard 64%, the nearest summary by search vector 72%). Gemma 3 12B on
+this Mac was right 47% of the time. GPT-6 Luna was right on all three meetings
+tried, at 0.05 AI Credits each: a plain one of the biggest project (86%), one of
+a small project that also touched another (62%), and a private talk (no
+project, 99%). The owner wanted no larger run. Filing starts at 80% because the
+plain one got 86; that is a choice from three answers, not a measured precision.
+A wrong filing costs one ✗.
 
 ## UI behavior
 

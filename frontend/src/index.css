@@ -3683,3 +3683,57 @@ html.design #root {
   color: var(--tone, var(--color-faint));
   font-weight: 600;
 }
+.edit-dialog:has(.filings) {
+  width: 760px;
+}
+.filings > p {
+  margin-bottom: 10px;
+  color: var(--color-soft);
+  font-size: 11.5px;
+}
+.filings ul {
+  max-height: 62vh;
+  margin: 0 -8px;
+  overflow-y: auto;
+  border-top: 1px solid var(--color-line);
+}
+.filings li button {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr) 190px;
+  gap: 14px;
+  width: 100%;
+  padding: 9px 8px;
+  border-bottom: 1px solid color-mix(in oklab, var(--color-line) 50%, transparent);
+  text-align: left;
+  font-size: 12px;
+  transition: background 0.2s;
+}
+.filings li button:hover {
+  background: #ffffff0a;
+}
+.filings li button:focus-visible {
+  outline: 1px solid var(--color-accent);
+  outline-offset: -2px;
+}
+.filings time,
+.filings small {
+  color: var(--color-faint);
+  font-size: 10.5px;
+}
+.filings b {
+  display: block;
+  font-weight: 500;
+}
+.filings small {
+  display: block;
+  margin-top: 2px;
+}
+.filings-where b {
+  color: var(--tone, var(--color-faint));
+}
+.filings i {
+  color: var(--color-faint);
+  font-style: normal;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}

@@ -82,7 +82,8 @@ but never rewrites it.
 With AI on, a summarised meeting finds its project by itself: the app files it
 when it is sure and suggests the project when it is not, and one click confirms
 or undoes either. Meetings already in the archive can be sorted the same way,
-with the cost of the rest shown after the first one.
+with the cost of the rest shown after the first one. Settings has the switch,
+and a journal of where each meeting went, when and how sure the AI was.
 
 ### Answers questions from your archive
 

@@ -146,6 +146,7 @@ func run(out io.Writer) error {
 	lib.Policy(store.When(cfg.Summarise))
 	lib.Owner(cfg.Me)
 	lib.Schedule(cfg.Queue.When, cfg.Queue.At)
+	lib.Filing(cfg.AutoProjects)
 	meetings := service.New(db, lib, dir, cfg)
 	// OpenAI, Copilot or a local model, whichever the settings chose; local
 	// models and the Copilot CLI download behind the window if missing.

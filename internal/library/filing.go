@@ -13,10 +13,14 @@ import (
 )
 
 const (
-	Sure   = 0.9
+	Sure   = 0.8
 	Likely = 0.5
 	shelf  = 15
 )
+
+func (l *Library) Filing(on bool) { l.manual.Store(!on) }
+
+func (l *Library) Files() bool { return !l.manual.Load() }
 
 func (l *Library) Choose(ctx context.Context, id int64) (*insights.Pick, error) {
 	r, err := l.db.Get(id)
@@ -43,7 +47,7 @@ func (l *Library) Choose(ctx context.Context, id int64) (*insights.Pick, error) 
 
 func (l *Library) Place(ctx context.Context, id int64) error {
 	r, err := l.db.Get(id)
-	if err != nil || r.Group != 0 || r.Filed != "" || r.Summary == nil || !l.AI().Ready() {
+	if err != nil || r.Group != 0 || r.Filed != "" || r.Summary == nil || !l.Files() || !l.AI().Ready() {
 		return err
 	}
 	pick, err := l.Choose(ctx, id)
@@ -59,7 +63,7 @@ func (l *Library) Place(ctx context.Context, id int64) error {
 	default:
 		pick.Project = 0
 	}
-	placed, err := l.db.Place(id, pick.Project, pick.Confidence, how)
+	placed, err := l.db.Place(id, pick.Project, pick.Confidence, how, pick.Why)
 	slog.Info("project picked", "id", id, "group", pick.Project, "confidence", pick.Confidence, "as", how,
 		"placed", placed, "why", pick.Why)
 	return err

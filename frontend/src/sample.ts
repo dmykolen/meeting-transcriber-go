@@ -838,6 +838,7 @@ export const sample = {
     openaiModel: "gpt-5.4-mini",
     summarise: "meetings" as const,
     keepNotes: false,
+    autoProjects: true,
     updates: true,
     density: "compact",
     listening: true,
@@ -1030,6 +1031,14 @@ export const sample = {
     const r = recordings.find((r) => r.id === id)
     if (r) Object.assign(r, { group, filed: "hand", guess: 0, score: 0 })
   },
+  Filings: async () => [
+    { id: 6, at: day(0, 13, 24), recording: 1, kind: "meeting", title: summary.title, project: 1, score: 0.93, how: "auto", why: "Доступи й безпека Northwind, та сама команда", filed: "auto", now: 1 },
+    { id: 5, at: day(0, 11, 2), recording: 20, kind: "meeting", title: "Ліміти моделей і черга запитів", project: 2, score: 0.71, how: "guess", why: "Черга запитів до моделей, але згадано й Northwind", filed: "guess", now: 0 },
+    { id: 4, at: day(1, 18, 40), recording: 2, kind: "meeting", title: "Сімейні плани на свята", project: 0, score: 0.98, how: "none", why: "Приватна розмова про свята", filed: "none", now: 0 },
+    { id: 3, at: day(1, 16, 5), recording: 21, kind: "meeting", title: "Розгортання платформи в новому регіоні", project: 2, score: 0.88, how: "auto", why: "Розгортання платформи", filed: "hand", now: 2 },
+    { id: 2, at: day(3, 12, 10), recording: 2, kind: "meeting", title: "Планування спринту 14", project: 1, score: 0.64, how: "guess", why: "Спринт команди без назви продукту", filed: "hand", now: 2 },
+    { id: 1, at: day(4, 10, 30), recording: 2, kind: "meeting", title: "Співбесіда", project: 2, score: 0.55, how: "guess", why: "Кандидат у команду платформи", filed: "hand", now: 0 },
+  ],
   Sorting: async () => [sorting.left, sorting.done, sorting.total, sorting.problem],
   TrySort: async () => {
     await new Promise((r) => setTimeout(r, 1400))

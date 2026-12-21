@@ -77,22 +77,25 @@ fails: the model is too weak for this. In the packaged app it also filed a
 private conversation (510) into project 10 at 95% while its own reason said no
 work was discussed.
 
-## The owner's model: GitHub Copilot gpt-6.1-sol
+## GitHub Copilot
 
-| Recording | Filed in | Answer | Confidence | Cost | Tokens in / out | Time |
-|---:|---:|---:|---:|---:|---:|---:|
-| 244 | 2 | 2 | 87 | 0.81 AI Credits | 2,779 / 119 | 11 s |
+| Model | Recording | Filed in | Answer | Confidence | AI Credits | Tokens in / out | Time |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| gpt-6.1-sol | 244 | 2 | 2 | 87 | 0.81 | 2,779 / 119 | 11 s |
+| gpt-6-luna | 244 | 2 | 2 | 86 | 0.05 | 2,957 / 183 | 9 s |
+| gpt-6-luna | 164 | 8 | 8 | 62 | 0.05 | 2,901 / 343 | 5 s |
+| gpt-6-luna | 510 | none | none | 99 | 0.04 | 2,827 / 66 | 2 s |
 
-One request, the one the task allows before asking. The other 97 filed meetings
-would cost about 79 AI Credits and the 310 unfiled about 250; that run waits for
-the owner's yes. Until then the thresholds are the prompt's own scale: 90 and
-over files, 50 to 89 suggests.
+Luna ships: the same answer as Sol for a sixteenth of the price (the owner's
+choice, 2026-12-21, who also wanted no larger run). Sorting the 310 unfiled
+recordings would cost about 15 AI Credits. Filing starts at 80% and suggesting
+at 50%.
 
 ## What a filing costs downstream
 
 From the owner's usage table, 2026-11-15 to 2026-12-19, gpt-6.1-sol: a summary
 5.7 AI Credits, a project update (`project_changes`) 3.6, the project picture
 (`project_brief`) 6.8, a tidying pass every eighth meeting 4.7. Filing one new
-meeting therefore adds about 0.8 for the choice and, when it lands in a
+meeting therefore adds about 0.05 for the choice and, when it lands in a
 project, about 10 for the document, as filing by hand always did. Rebuilding a
 document of 290 meetings would be about 1,200.

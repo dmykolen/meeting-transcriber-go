@@ -403,6 +403,20 @@ export class Face {
     }
 }
 
+export interface Filing {
+    "id": number;
+    "at": string;
+    "recording": number;
+    "kind": Kind;
+    "title": string;
+    "project": number;
+    "score": number;
+    "how": string;
+    "why": string;
+    "filed": string;
+    "now": number;
+}
+
 /**
  * Group is a user-managed folder for recordings.
  */

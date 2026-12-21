@@ -96,7 +96,7 @@ func (p *pilot) ask(ctx context.Context, q prompt) (string, spent, error) {
 	session, err := c.CreateSession(ctx, &copilot.SessionConfig{
 		ClientName: "Meeting Transcriber",
 		// Left empty, the CLI would use its own default model, not Auto.
-		Model:            cmp.Or(p.model, "auto"),
+		Model:            cmp.Or(q.model, p.model, "auto"),
 		SystemMessage:    &copilot.SystemMessageConfig{Mode: "replace", Content: instructions},
 		AvailableTools:   []string{},
 		WorkingDirectory: p.home,

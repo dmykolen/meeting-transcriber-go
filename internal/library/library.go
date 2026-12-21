@@ -39,6 +39,8 @@ type Library struct {
 
 	locks sync.Map
 
+	manual atomic.Bool
+
 	// The engine may arrive after startup while models are still downloading.
 	mu     sync.Mutex
 	engine Engine

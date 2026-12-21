@@ -58,7 +58,8 @@ type Config struct {
 	Queue  Queue  `toml:"queue"`
 	// NoUpdates stops the hourly look for a newer version. Inverted so that a
 	// config written before this setting existed keeps checking.
-	NoUpdates bool `toml:"no_updates"`
+	NoUpdates    bool `toml:"no_updates"`
+	AutoProjects bool `toml:"auto_projects"`
 }
 
 // Queue says when recordings are transcribed: "after" each one, "at" a time of
@@ -167,6 +168,8 @@ func Defaults() Config {
 		Keep:  Keep{AudioDays: 30},
 		AI:    AI{Provider: "openai", Embeddings: "openai"},
 		Queue: Queue{When: "after", At: "19:00"},
+
+		AutoProjects: true,
 	}
 }
 
@@ -263,6 +266,7 @@ func write(path string, cfg Config) error {
 #               room it found half the words Whisper did.
 # threads       how many processor threads a recording's processing may use;
 #               0 lets the app choose. Fewer leaves the machine freer.
+# auto_projects true lets the AI put a summarised meeting into its project.
 # [listen]      when a recording starts and stops on its own.
 # [keep]        audio_days = 0 keeps recordings for ever.
 # [ai]          provider "openai", "copilot" (your GitHub Copilot) or "local"

@@ -236,7 +236,7 @@ func TestAProjectIsDescribedByWhatTheOwnerFiledNotByWhatTheAppDid(t *testing.T) 
 		t.Fatal(err)
 	}
 	theirs := summarised(t, db, "Поклав застосунок", 3)
-	if placed, err := db.Place(theirs.ID, agents.ID, 0.95, "auto"); err != nil || !placed {
+	if placed, err := db.Place(theirs.ID, agents.ID, 0.95, "auto", ""); err != nil || !placed {
 		t.Fatal(placed, err)
 	}
 	asking := summarised(t, db, "Нова зустріч", 4)
@@ -338,5 +338,46 @@ func TestAMeetingTakenOutOfAProjectTakesTheLinesOnlyItAdded(t *testing.T) {
 	}
 	if !slices.Equal(after.Seen, []int64{1, 3}) {
 		t.Fatalf("the document still counts the meeting as read: %v", after.Seen)
+	}
+}
+
+func TestEveryChoiceIsKeptWithItsReasonAndSwitchedOffNothingIsAsked(t *testing.T) {
+	lib, db, _ := setup(t, &fakeEngine{})
+	agents, err := db.NewGroup("Агенти")
+	if err != nil {
+		t.Fatal(err)
+	}
+	first, second, later := summarised(t, db, "Перша", 1), summarised(t, db, "Друга", 2), summarised(t, db, "Третя", 3)
+	ai := fake(t, lib, func(task, input string) string {
+		if strings.Contains(input, "title: Перша") {
+			return picked(agents.ID, 93)
+		}
+		return picked(0, 88)
+	})
+	for _, r := range []store.Recording{first, second} {
+		if err := lib.Place(context.Background(), r.ID); err != nil {
+			t.Fatal(err)
+		}
+	}
+	lib.Filing(false)
+	if err := lib.Place(context.Background(), later.ID); err != nil {
+		t.Fatal(err)
+	}
+	if asked := ai.inputs("project_filing"); len(asked) != 2 {
+		t.Fatalf("asked %d times, want nothing after it was switched off", len(asked))
+	}
+	if err := db.Assign(first.ID, 0); err != nil {
+		t.Fatal(err)
+	}
+	kept, err := db.Filings(10)
+	if err != nil || len(kept) != 2 {
+		t.Fatalf("kept %+v, %v", kept, err)
+	}
+	if none := kept[0]; none.Recording != second.ID || none.How != "none" || none.Project != 0 {
+		t.Fatalf("latest choice %+v", none)
+	}
+	if auto := kept[1]; auto.Recording != first.ID || auto.How != "auto" || auto.Project != agents.ID || auto.Score != 0.93 ||
+		auto.Why != "тема" || auto.Filed != "hand" || auto.Now != 0 || time.Since(auto.At) > time.Minute {
+		t.Fatalf("the choice the owner took back %+v", auto)
 	}
 }

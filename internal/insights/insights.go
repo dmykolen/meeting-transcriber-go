@@ -82,6 +82,7 @@ type Client struct {
 type prompt struct {
 	instructions, input, name string
 	schema                    map[string]any
+	model                     string
 }
 
 // Tongue maps language codes to prompt-friendly names.
@@ -149,7 +150,8 @@ func (c *Client) generate(ctx context.Context, p prompt) (string, error) {
 		return "", ErrNoKey
 	}
 	task := cmp.Or(p.name, "answer")
-	log := slog.With("task", task, "provider", c.provider, "model", c.model)
+	model := cmp.Or(p.model, c.model)
+	log := slog.With("task", task, "provider", c.provider, "model", model)
 	log.Info("LLM request started", "input_chars", len(p.input))
 	began := time.Now()
 	out, used, err := c.ask(ctx, p)
@@ -163,7 +165,7 @@ func (c *Client) generate(ctx context.Context, p prompt) (string, error) {
 			"tokens_in", used.input, "tokens_out", used.output)
 	}
 	c.failed.Store(&problem)
-	c.record(task, c.provider, c.model, used, took, err)
+	c.record(task, c.provider, model, used, took, err)
 	return out, err
 }
 

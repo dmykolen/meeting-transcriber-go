@@ -14,12 +14,17 @@ func (m *Meetings) Sorting() (left, done, total int, problem string) {
 	m.sortMu.Lock()
 	done, total, problem = m.sorted, m.sorting, m.stopped
 	m.sortMu.Unlock()
+	if !m.lib.Files() {
+		return 0, done, total, problem
+	}
 	ids, err := m.db.Unsorted()
 	if err != nil {
 		problem = err.Error()
 	}
 	return len(ids), done, total, problem
 }
+
+func (m *Meetings) Filings() ([]store.Filing, error) { return m.db.Filings(1000) }
 
 func (m *Meetings) TrySort() (store.Recording, UsageRow, int, error) {
 	ids, err := m.sortable()
@@ -101,6 +106,9 @@ func (m *Meetings) RebuildPrice(group int64) (UsageRow, error) {
 }
 
 func (m *Meetings) sortable() ([]int64, error) {
+	if !m.lib.Files() {
+		return nil, errors.New("Розкладання по проєктах вимкнено в параметрах")
+	}
 	if !m.lib.AI().Ready() {
 		return nil, errors.New("Щоб розкласти записи по проєктах, оберіть AI у параметрах")
 	}

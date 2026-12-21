@@ -109,7 +109,7 @@ func TestTakingAMeetingOutOfAProjectTakesItsLinesFromTheDocument(t *testing.T) {
 		t.Fatal(err)
 	}
 	r := meeting(t, m.db, "Зустріч", 1)
-	if placed, err := m.db.Place(r.ID, g.ID, 0.93, "auto"); err != nil || !placed {
+	if placed, err := m.db.Place(r.ID, g.ID, 0.93, "auto", ""); err != nil || !placed {
 		t.Fatal(placed, err)
 	}
 	kept := &store.Kept{Work: []store.Item{}, Decisions: []store.Item{}, Questions: []store.Item{}}
@@ -148,7 +148,7 @@ func TestDeletingAProjectFreesWhatTheAppFiledAndKeepsWhatTheOwnerDid(t *testing.
 		r   store.Recording
 		how string
 	}{{auto, "auto"}, {guess, "guess"}} {
-		if placed, err := m.db.Place(p.r.ID, g.ID, 0.8, p.how); err != nil || !placed {
+		if placed, err := m.db.Place(p.r.ID, g.ID, 0.8, p.how, ""); err != nil || !placed {
 			t.Fatal(placed, err)
 		}
 	}

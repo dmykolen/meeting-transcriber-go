@@ -182,6 +182,20 @@ export type Recording = {
   score?: number
 }
 
+export type Filing = {
+  id: number
+  at: string
+  recording: number
+  kind: Recording["kind"]
+  title: string
+  project: number
+  score: number
+  how: "auto" | "guess" | "none"
+  why: string
+  filed: Recording["filed"]
+  now: number
+}
+
 export type Spend = { credits: number; cost: number; priced: boolean; seconds: number }
 
 export const sorting = async () => {
@@ -402,6 +416,7 @@ export type Settings = {
   preroll: number
   keepAudioDays: number
   updates: boolean
+  autoProjects: boolean
   aiProvider: "openai" | "copilot" | "local"
   copilotModel: string
   localModel: string

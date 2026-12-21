@@ -86,14 +86,59 @@ func (d *DB) Assign(recording, group int64) error {
 	return err
 }
 
-func (d *DB) Place(recording, group int64, score float64, how string) (bool, error) {
-	res, err := d.sql.Exec(`UPDATE recordings SET folder = IIF(? = 'auto', ?, NULL), filed = ?, guess = NULLIF(?, 0), score = ?
+type Filing = struct {
+	ID        int64     `json:"id"`
+	At        time.Time `json:"at"`
+	Recording int64     `json:"recording"`
+	Kind      Kind      `json:"kind"`
+	Title     string    `json:"title"`
+	Project   int64     `json:"project"`
+	Score     float64   `json:"score"`
+	How       string    `json:"how"`
+	Why       string    `json:"why"`
+	Filed     string    `json:"filed"`
+	Now       int64     `json:"now"`
+}
+
+func (d *DB) Filings(limit int) ([]Filing, error) {
+	rows, err := d.sql.Query(`SELECT f.id, f.at, f.recording, r.kind, r.title, f.project, f.score, f.how, f.why, r.filed, COALESCE(r.folder, 0)
+		FROM filings f JOIN recordings r ON r.id = f.recording WHERE r.deleted IS NULL ORDER BY f.id DESC LIMIT ?`, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []Filing{}
+	for rows.Next() {
+		var f Filing
+		var at int64
+		if err := rows.Scan(&f.ID, &at, &f.Recording, &f.Kind, &f.Title, &f.Project, &f.Score, &f.How, &f.Why, &f.Filed, &f.Now); err != nil {
+			return nil, err
+		}
+		f.At = time.Unix(at, 0)
+		out = append(out, f)
+	}
+	return out, rows.Err()
+}
+
+func (d *DB) Place(recording, group int64, score float64, how, why string) (bool, error) {
+	tx, err := d.sql.Begin()
+	if err != nil {
+		return false, err
+	}
+	defer tx.Rollback()
+	res, err := tx.Exec(`UPDATE recordings SET folder = IIF(? = 'auto', ?, NULL), filed = ?, guess = NULLIF(?, 0), score = ?
 		WHERE id = ? AND folder IS NULL AND filed = ''`, how, group, how, group, score, recording)
 	if err != nil {
 		return false, err
 	}
-	n, err := res.RowsAffected()
-	return n == 1, err
+	if n, err := res.RowsAffected(); err != nil || n == 0 {
+		return false, err
+	}
+	if _, err := tx.Exec(`INSERT INTO filings (at, recording, project, score, how, why) VALUES (?, ?, ?, ?, ?, ?)`,
+		time.Now().Unix(), recording, group, score, how, why); err != nil {
+		return false, err
+	}
+	return true, tx.Commit()
 }
 
 func (d *DB) Unsorted() ([]int64, error) {
