@@ -39,6 +39,11 @@ export default function MeetingPeek({
   }
   useEffect(() => () => clearTimeout(timer.current), [])
   useEffect(() => {
+    if (!disabled) return
+    clearTimeout(timer.current)
+    setPosition(null)
+  }, [disabled])
+  useEffect(() => {
     if (!position) return
     const key = (e: KeyboardEvent) => {
       if (e.key === "Escape") {

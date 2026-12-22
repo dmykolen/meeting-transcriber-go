@@ -310,8 +310,20 @@ owner confirms by ear, kept in `exp/truth/`; it has not been started.
 - A first summary accepted by hand (the automatic one failed or was skipped)
   does what the automatic one would: it titles a recording nobody titled and
   moves its project. Later editions keep the title and leave the project.
-- Human edits pin content. The model may close a pinned item but may not
-  silently reword or reassign it.
+- Human edits pin content. The model may close a pinned item during `Advance`
+  but may not silently reword, reassign, or auto-retire it during `Tidy`.
+- Project documents maintain a cumulative `Portrait` (`about`, `built`,
+  `building`, `reworked`) and per-meeting `Steps` alongside tracked lines
+  (2026-12-22). `Advance` receives the full meeting chapters and topics plus the
+  existing portrait and refines it in the same single model call; `Brief` and
+  `Tidy` receive the portrait too, and `store/knowledge.go` indexes it for
+  Search and Ask.
+- Both `summaryPrompt` and `advancePrompt` enforce a high bar for action items
+  and tracked work (excluding micro-errands and routine standup updates), and
+  `Tidy` retires work covered by `built`, superseded by `reworked`, or stale
+  tactical errands; the Project page splits unpinned open tasks older than 30
+  days into a collapsed Older section with a reversible "Clear old" action
+  (`SetItemsState` + Undo).
 
 ## Filing meetings into projects
 
@@ -467,9 +479,21 @@ link between the two rows; pressing it asks "One meeting or two?".
   transcription reports none until the summary starts.
 - The dock shows as many projects as the window affords: 10 at the default
   1180 px, one fewer every 54 px down to 5, more when wider; the picked one
-  always stays, and tiles leave and arrive animated. Every icon names itself
-  above the row; the label used to go to the nearest project tile, so "All
-  projects" and "New project" read as the last project.
+  always stays, and tiles leave and arrive animated. Projects can be pinned
+  (`groups.pinned`, `PinGroup`) from the All projects popover, a tile's right-click
+  menu, or the Project toolbar; pinned projects stay first in pin order in the
+  dock and in project pickers. Every icon names itself above the row; the label
+  used to go to the nearest project tile, so "All projects" and "New project"
+  read as the last project.
+- Filing a meeting into a project (`Filing.tsx`) renders its menu through a
+  `document.body` portal rather than a nested `[popover]` inside hover-revealed
+  `.row-tools` so it never inherits `pointer-events: none` in WKWebView or
+  collides on element IDs between the list and open transcript reader.
+- On the Project page, the right sidebar defaults to the project's meetings
+  (with a tab switch to participants), showing each meeting's `step` note or
+  summary excerpt immediately without scrolling; the topic constellation runs
+  live `d3-force` physics with draggable dark-glass neon nodes, animated edge
+  pulses, and a floating glass HUD (respecting `prefers-reduced-motion`).
 - A project's stream cards are packed: `display: grid-lanes` in WebKit,
   CSS columns elsewhere, so a short card leaves no hole beside a tall one.
 - The window is see-through (owner, 2026-12-19): the page no longer paints an

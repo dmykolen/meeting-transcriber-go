@@ -43,17 +43,20 @@ func TestProjectIsFoldedIntoStreamsTidiedAndDescribed(t *testing.T) {
 		var answer string
 		switch name {
 		case "project_changes":
+			if !strings.Contains(req.Input, "chapters:\n- Архітектура: Описали сервіс") {
+				t.Errorf("meeting chapters were not passed to Advance:\n%s", req.Input)
+			}
 			if first {
-				answer = `{"status":"перший","changes":[
+				answer = `{"status":"перший","about":"Внутрішній сервіс ролей і доступів.","built":["Базовий VPN"],"building":["Схема ролей"],"reworked":["Відкритий доступ -> VPN"],"step":"Узгодили VPN і почали схему ролей.","changes":[
 				 {"do":"add","kind":"work","id":0,"text":"Зробити схему","owner":"SPEAKER_03","due":"","state":"","stream":"Ролі"},
 				 {"do":"add","kind":"work","id":0,"text":"Зробити архітектурну схему","owner":"","due":"","state":"","stream":"Ролі"},
 				 {"do":"add","kind":"decision","id":0,"text":"Лише VPN","owner":"","due":"","state":"","stream":"Доступ"}]}`
 			} else {
-				// Later meetings only see the picture the first one made.
-				if !strings.Contains(req.Input, `stream "Ролі" (2 open)`) {
-					t.Errorf("the second fold was not shown the picture so far:\n%s", req.Input)
+				// Later meetings see both the accumulated portrait and open streams.
+				if !strings.Contains(req.Input, `stream "Ролі" (2 open)`) || !strings.Contains(req.Input, "Внутрішній сервіс ролей і доступів.") {
+					t.Errorf("the second fold was not shown the picture and portrait so far:\n%s", req.Input)
 				}
-				answer = `{"status":"далі","changes":[{"do":"restate","kind":"work","id":1,"text":"","owner":"","due":"","state":"","stream":""}]}`
+				answer = `{"status":"далі","about":"Внутрішній сервіс ролей і доступів.","built":["Базовий VPN"],"building":["Схема ролей"],"reworked":["Відкритий доступ -> VPN"],"step":"Підтвердили роботу над схемою.","changes":[{"do":"restate","kind":"work","id":1,"text":"","owner":"","due":"","state":"","stream":""}]}`
 			}
 		case "project_tidy":
 			answer = `{"merges":[{"keep":1,"drop":[2],"text":""}],"retire":[],"moves":[],"streams":[]}`
@@ -79,7 +82,10 @@ func TestProjectIsFoldedIntoStreamsTidiedAndDescribed(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if err := db.SaveSummary(r.ID, &store.Summary{Title: "m", Overview: "o"}); err != nil {
+		if err := db.SaveSummary(r.ID, &store.Summary{
+			Title: "m", Overview: "o",
+			Chapters: []store.Chapter{{Start: 0, Title: "Архітектура", Summary: "Описали сервіс"}},
+		}); err != nil {
 			t.Fatal(err)
 		}
 		if err := db.Assign(r.ID, g.ID); err != nil {
@@ -100,6 +106,9 @@ func TestProjectIsFoldedIntoStreamsTidiedAndDescribed(t *testing.T) {
 	if len(kept.Decisions) != 1 || kept.Decisions[0].Stream != "Доступ" || len(kept.Seen) != tidyEvery {
 		t.Fatalf("decisions or the meetings folded in: %+v seen %d", kept.Decisions, len(kept.Seen))
 	}
+	if kept.Portrait == nil || kept.Portrait.About == "" || len(kept.Steps) != tidyEvery {
+		t.Fatalf("portrait or steps missing: portrait=%+v steps=%d", kept.Portrait, len(kept.Steps))
+	}
 	if b := kept.Brief; b == nil || b.Headline != "Схему готують" || len(b.Streams) != 1 || len(b.Streams[0].Lines) != 1 ||
 		len(b.Decisions) != 1 || len(b.Attention) != 1 {
 		t.Fatalf("the picture points at lines that do not exist, or was not kept: %+v", b)
@@ -109,8 +118,8 @@ func TestProjectIsFoldedIntoStreamsTidiedAndDescribed(t *testing.T) {
 		t.Fatalf("model calls: %v", pictures)
 	}
 	st, err := db.Standing(g.ID)
-	if err != nil || st.Brief == nil || st.Work[0].Stream != "Ролі" {
-		t.Fatalf("the page does not see the picture or the stream: %+v %v", st, err)
+	if err != nil || st.Brief == nil || st.Portrait == nil || len(st.Steps) != tidyEvery || st.Work[0].Stream != "Ролі" {
+		t.Fatalf("the page does not see the picture, portrait, steps or stream: %+v %v", st, err)
 	}
 }
 

@@ -499,6 +499,11 @@ func (m *Meetings) TickItem(group int64, id int, done bool) error {
 	return m.db.Tick(group, id, done)
 }
 
+// SetItemsState updates the state (open, done, dropped) of work items in a project document.
+func (m *Meetings) SetItemsState(group int64, ids []int, state string) error {
+	return m.db.SetItemsState(group, ids, state)
+}
+
 // Span returns recent recordings for the timeline.
 func (m *Meetings) Span(days int) ([]store.Mark, error) {
 	if days <= 0 {
@@ -520,6 +525,9 @@ func (m *Meetings) Loose() (int, error) { return m.db.Loose() }
 
 // Paint sets or clears a group's explicit colour.
 func (m *Meetings) Paint(id int64, colour string) error { return m.db.Paint(id, colour) }
+
+// PinGroup pins a group to the front of the dock or unpins it.
+func (m *Meetings) PinGroup(id int64, pinned bool) error { return m.db.PinGroup(id, pinned) }
 
 // RenameGroup renames a group.
 func (m *Meetings) RenameGroup(id int64, name string) error { return m.db.RenameGroup(id, name) }

@@ -117,6 +117,20 @@ func (d *DB) Knowledge() ([]KnowledgeHit, error) {
 		var k Kept
 		_ = json.Unmarshal([]byte(raw), &k)
 		lines := []string{k.Status}
+		if k.Portrait != nil {
+			if k.Portrait.About != "" {
+				lines = append(lines, k.Portrait.About)
+			}
+			for _, s := range k.Portrait.Built {
+				lines = append(lines, "built: "+s)
+			}
+			for _, s := range k.Portrait.Building {
+				lines = append(lines, "in progress: "+s)
+			}
+			for _, s := range k.Portrait.Reworked {
+				lines = append(lines, "reworked: "+s)
+			}
+		}
 		for _, list := range [][]Item{k.Work, k.Decisions, k.Questions} {
 			for _, i := range list {
 				lines = append(lines, fmt.Sprintf("%s · %s · %s · %s", i.Text, i.Owner, i.Due, i.State))

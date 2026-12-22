@@ -127,7 +127,7 @@ func Open(path string) (*DB, error) {
 	}
 	_, _ = handle.Exec(`CREATE INDEX IF NOT EXISTS recordings_joined ON recordings(joined)`)
 	for table, columns := range map[string][]string{
-		"groups": {`colour TEXT NOT NULL DEFAULT ''`, `state TEXT NOT NULL DEFAULT ''`},
+		"groups": {`colour TEXT NOT NULL DEFAULT ''`, `state TEXT NOT NULL DEFAULT ''`, `pinned INTEGER NOT NULL DEFAULT 0`},
 		"people": {`colour TEXT NOT NULL DEFAULT ''`, `sources TEXT NOT NULL DEFAULT '[]'`},
 	} {
 		for _, column := range columns {
@@ -260,7 +260,9 @@ CREATE TABLE IF NOT EXISTS groups (
   colour TEXT    NOT NULL DEFAULT '',
   -- The living document the model keeps for this project; empty until it has
   -- run. See kept.go.
-  state  TEXT    NOT NULL DEFAULT ''
+  state  TEXT    NOT NULL DEFAULT '',
+  -- Non-zero pins the project to the front of the dock, ordered ascending.
+  pinned INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE TABLE IF NOT EXISTS filings (

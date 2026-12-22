@@ -66,17 +66,23 @@ func (l *Library) advance(ctx context.Context, id, group int64, brief bool) erro
 		}
 	}
 
-	status, changes, err := l.AI().Advance(ctx, name, insights.Held(kept.Status, lines(kept, false)), meeting(r))
+	res, err := l.AI().Advance(ctx, name, insights.Held(kept.Status, portrait(kept.Portrait), lines(kept, false)), meeting(r))
 	if err != nil {
 		slog.Warn("the project document did not move", "id", id, "group", r.Group, "err", err)
 		return nil
 	}
-	words := make([]store.Word, len(changes))
-	for i, c := range changes {
+	words := make([]store.Word, len(res.Changes))
+	for i, c := range res.Changes {
 		words[i] = store.Word{Do: c.Do, Kind: c.Kind, ID: c.ID, Text: c.Text,
 			Owner: c.Owner, Due: c.Due, State: c.State, Stream: c.Stream}
 	}
-	ignored := kept.Apply(words, status, id, r.Started)
+	ignored := kept.Apply(words, res.Status, id, r.Started)
+	kept.ApplyPortrait(&store.Portrait{
+		About:    res.About,
+		Built:    res.Built,
+		Building: res.Building,
+		Reworked: res.Reworked,
+	}, res.Step, id, r.Started)
 	slog.Info("project document moved", "group", r.Group, "meeting", id, "changes", len(words), "ignored", ignored)
 	if len(kept.Seen)%tidyEvery == 0 {
 		l.tidy(ctx, r.Group, kept)
@@ -89,7 +95,7 @@ func (l *Library) advance(ctx context.Context, id, group int64, brief bool) erro
 
 // tidy runs a pass over the whole document. A failed pass leaves it as it was.
 func (l *Library) tidy(ctx context.Context, group int64, kept *store.Kept) {
-	pass, err := l.AI().Tidy(ctx, insights.Held("", lines(kept, true)), len(kept.Seen))
+	pass, err := l.AI().Tidy(ctx, insights.Held("", portrait(kept.Portrait), lines(kept, true)), len(kept.Seen))
 	if err != nil {
 		slog.Warn("the project document was not tidied", "group", group, "err", err)
 		return
@@ -112,7 +118,7 @@ func (l *Library) tidy(ctx context.Context, group int64, kept *store.Kept) {
 
 // write makes the project's picture from its lines. A failure keeps the last one.
 func (l *Library) write(ctx context.Context, group int64, kept *store.Kept) {
-	made, err := l.AI().Brief(ctx, insights.Held(kept.Status, lines(kept, false)))
+	made, err := l.AI().Brief(ctx, insights.Held(kept.Status, portrait(kept.Portrait), lines(kept, false)))
 	if err != nil {
 		slog.Warn("the project picture was not written", "group", group, "err", err)
 		return
@@ -149,6 +155,13 @@ func (l *Library) Rebuild(ctx context.Context, group int64) error {
 	return nil
 }
 
+func portrait(p *store.Portrait) *insights.Portrait {
+	if p == nil {
+		return nil
+	}
+	return &insights.Portrait{About: p.About, Built: p.Built, Building: p.Building, Reworked: p.Reworked}
+}
+
 // lines renders the kept state for the prompts. With last set each line says
 // which meeting touched it last, which a pass over the whole document needs.
 func lines(k *store.Kept, last bool) []insights.Line {
@@ -173,10 +186,25 @@ func lines(k *store.Kept, last bool) []insights.Line {
 	return out
 }
 
-// meeting renders one meeting summary for the prompt.
+// meeting renders one meeting summary (including chapters and topics) for the prompt.
 func meeting(r *store.Recording) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "%s, %s\n%s\n", r.Title, r.Started.Format("2 January 2006"), r.Summary.Overview)
+	if len(r.Summary.Topics) > 0 {
+		fmt.Fprintf(&b, "topics: %s\n", strings.Join(r.Summary.Topics, ", "))
+	}
+	if len(r.Summary.Chapters) > 0 {
+		b.WriteString("\nchapters:\n")
+		written := 0
+		for _, ch := range r.Summary.Chapters {
+			line := fmt.Sprintf("- %s: %s\n", strings.TrimSpace(ch.Title), strings.TrimSpace(ch.Summary))
+			if written+len([]rune(line)) > 12000 {
+				break
+			}
+			b.WriteString(line)
+			written += len([]rune(line))
+		}
+	}
 	for label, texts := range map[string][]string{
 		"decisions": r.Summary.Decisions, "open questions": r.Summary.OpenQuestions,
 	} {

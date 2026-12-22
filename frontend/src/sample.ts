@@ -92,6 +92,80 @@ let writing = false
 const halves = new Map<number, Recording[]>()
 let sorting = { left: 4, done: 0, total: 0, problem: "" }
 
+const sampleGroups = [
+  { id: 1, name: "Northwind", count: 8, colour: "", pinned: true },
+  { id: 2, name: "AI platform", count: 5, colour: "", pinned: true },
+  { id: 3, name: "Mobile app", count: 4, colour: "", pinned: false },
+  { id: 4, name: "Billing v2", count: 3, colour: "", pinned: false },
+  { id: 5, name: "Security audit", count: 3, colour: "", pinned: false },
+  { id: 6, name: "Data warehouse", count: 2, colour: "", pinned: false },
+  { id: 7, name: "Hiring Q4", count: 2, colour: "", pinned: false },
+  { id: 8, name: "Customer portal", count: 1, colour: "", pinned: false },
+]
+
+const sampleWork = [
+  {
+    item: 1,
+    state: "open",
+    by: "",
+    pinned: false,
+    stream: "Ролі",
+    text: "Узгодити перелік ролей із безпекою",
+    owner: "Taras",
+    due: "",
+    done: false,
+    times: 3,
+    from: 1,
+    index: -1,
+    when: new Date(Date.now() - 3e6).toISOString(),
+  },
+  {
+    item: 2,
+    state: "done",
+    by: "",
+    pinned: true,
+    stream: "Доступ",
+    text: "Закрити доступ ззовні",
+    owner: "Sofia",
+    due: "",
+    done: true,
+    times: 1,
+    from: 2,
+    index: -1,
+    when: new Date(Date.now() - 9e7).toISOString(),
+  },
+  {
+    item: 6,
+    state: "open",
+    by: "",
+    pinned: false,
+    stream: "Скрипти",
+    text: "Перевірити порожні дати у старому CSV-експорті",
+    owner: "Sofia",
+    due: "",
+    done: false,
+    times: 1,
+    from: 1,
+    index: -1,
+    when: new Date(Date.now() - 48 * 8.64e7).toISOString(),
+  },
+  {
+    item: 7,
+    state: "open",
+    by: "",
+    pinned: false,
+    stream: "Доступ",
+    text: "Нагадати про тестовий обліковий запис для підрядника",
+    owner: "Marta",
+    due: "",
+    done: false,
+    times: 1,
+    from: 1,
+    index: -1,
+    when: new Date(Date.now() - 62 * 8.64e7).toISOString(),
+  },
+]
+
 const recordings: Recording[] = [
   {
     id: 1,
@@ -677,7 +751,21 @@ export const sample = {
       duration: r.duration,
       folder: r.group,
     })),
-  TickItem: async () => {},
+  TickItem: async (_group: number, id: number, done: boolean) => {
+    const it = sampleWork.find((w) => w.item === id)
+    if (it) {
+      it.done = done
+      it.state = done ? "done" : "open"
+    }
+  },
+  SetItemsState: async (_group: number, ids: number[], state: string) => {
+    for (const w of sampleWork) {
+      if (ids.includes(w.item)) {
+        w.state = state
+        w.done = state === "done" || state === "dropped"
+      }
+    }
+  },
   PinItem: async () => {},
   // A rebuild in design mode takes the time a real one feels like, so the
   // waiting state is something that can actually be looked at.
@@ -695,42 +783,48 @@ export const sample = {
       folded > 0
         ? "Міграцію узгоджено, чекає на ревʼю безпеки. Доступ лишається через VPN — рішення від 5 вересня скасувало попереднє. Дві речі прострочені, обидві на боці безпеки."
         : "",
+    portrait:
+      folded > 0
+        ? {
+            about:
+              "Northwind — внутрішня платформа синхронізації замовлень із CRM та аналітичної звітності для операційної команди й двох зовнішніх підрядників. Система забирає дані через Python-скрипти імпорту, нормалізує незакриті угоди в окремий статус і віддає звіти через захищений веб-інтерфейс за VPN.",
+            built: [
+              "Автоматичний імпорт замовлень із CRM (12 тис. записів) із щоденним оновленням",
+              "Ізоляція доступу за корпоративним VPN для внутрішньої команди та підрядників",
+              "Пакет технічної та безпекової документації для аудиту Northwind",
+            ],
+            building: [
+              "Обробка 4% записів без дати закриття через окремий статус замість відкидання",
+              "Гранулярна рольова модель доступу між операційною командою та підрядниками",
+              "Фінальний перелік дозволених IP-діапазонів для правил брандмауера",
+            ],
+            reworked: [
+              "Відкритий публічний доступ → переведено на роботу виключно через VPN через вимоги безпеки",
+              "Відкидання записів без дати закриття → перероблено на окремий статус, щоб не занижувати обсяги в звітах",
+            ],
+          }
+        : null,
+    steps:
+      folded > 0
+        ? [
+            {
+              recording: 1,
+              when: recordings[0].started,
+              note: "Узгодили доступ лише через VPN, вирішили позначати 4% CRM-записів без дати закриття окремим статусом і доповнити пакет Northwind розділом про зберігання даних.",
+            },
+            {
+              recording: 21,
+              when: recordings[7]?.started ?? recordings[1].started,
+              note: "Перевірили готовність міграції бази та розгортання платформи у новому регіоні.",
+            },
+          ]
+        : [],
+    seen: folded > 0 ? [1, 21] : [],
     meetings: 12,
     hours: 8.4,
     first: recordings[3].started,
     last: recordings[0].started,
-    work: [
-      {
-        item: 1,
-        state: "open",
-        by: "",
-        pinned: false,
-        stream: "Ролі",
-        text: "Узгодити перелік ролей із безпекою",
-        owner: "Taras",
-        due: "",
-        done: false,
-        times: 3,
-        from: 1,
-        index: -1,
-        when: recordings[0].started,
-      },
-      {
-        item: 2,
-        state: "done",
-        by: "",
-        pinned: true,
-        stream: "Доступ",
-        text: "Закрити доступ ззовні",
-        owner: "Sofia",
-        due: "",
-        done: true,
-        times: 1,
-        from: 2,
-        index: -1,
-        when: recordings[1].started,
-      },
-    ],
+    work: sampleWork.map((w) => ({ ...w })),
     decisions: [
       {
         item: 3,
@@ -1074,11 +1168,25 @@ export const sample = {
           0.25 * Math.sin(i / 2.3) * (i % 11 < 7 ? 1 : 0.2),
       ),
     ),
-  Groups: async () => [
-    { id: 1, name: "Northwind", count: 8 },
-    { id: 2, name: "AI platform", count: 5 },
-  ],
-  NewGroup: async (name: string) => ({ id: 3, name, count: 0 }),
+  Groups: async () =>
+    [...sampleGroups].sort(
+      (a, b) => Number(b.pinned) - Number(a.pinned) || b.count - a.count,
+    ),
+  PinGroup: async (id: number, pinned: boolean) => {
+    const g = sampleGroups.find((x) => x.id === id)
+    if (g) g.pinned = pinned
+  },
+  NewGroup: async (name: string) => {
+    const g = {
+      id: Math.max(...sampleGroups.map((x) => x.id), 0) + 1,
+      name,
+      count: 0,
+      colour: "",
+      pinned: false,
+    }
+    sampleGroups.push(g)
+    return g
+  },
   File: async (id: number, group: number) => {
     const r = recordings.find((r) => r.id === id)
     if (r) Object.assign(r, { group, filed: "hand", guess: 0, score: 0 })
@@ -1138,7 +1246,8 @@ export const sample = {
   },
   RebuildPrice: async () => ({ day: "", provider: "copilot", model: "", calls: 15, failed: 0, input: 0, output: 0, credits: 54.3, seconds: 290, cost: 0, priced: false }),
   DropGroup: async () => {},
-  InGroup: async () => [],
+  InGroup: async (id: number) =>
+    recordings.filter((r) => !deleted.has(r.id) && r.group === id),
   Bin: async () => recordings.filter((r) => deleted.has(r.id)),
   Restore: async (id: number) => {
     deleted.delete(id)
@@ -1379,6 +1488,8 @@ if (new URLSearchParams(location.search).has("stress")) {
       id: i + 1,
       name: i === 0 ? "Northwind" : `Проєкт ${String(i + 1).padStart(2, "0")}`,
       count: i + 3,
+      colour: "",
+      pinned: i < 3,
     }))
   for (let i = 0; i < 8; i++)
     notes.push({

@@ -13,7 +13,8 @@ import {
   useSpring,
   useTransform,
 } from "motion/react"
-import { FolderPlus, Layers, Grid2X2 } from "lucide-react"
+import { createPortal } from "react-dom"
+import { FolderPlus, Layers, Grid2X2, Pin, PinOff } from "lucide-react"
 import type { Group } from "../api"
 import { colourOf, on as legible } from "../colours"
 import { t } from "../i18n"
@@ -49,6 +50,7 @@ export default function Dock({
   over,
   dragging,
   onPick,
+  onPin,
   onNew,
 }: {
   groups: Group[]
@@ -58,10 +60,12 @@ export default function Dock({
   /** Whether a meeting is in the air at all. */
   dragging?: boolean
   onPick: (id: number | null) => void
+  onPin?: (id: number, pinned: boolean) => void
   onNew: () => void
 }) {
   const [query, setQuery] = useState("")
   const [wide, setWide] = useState(window.innerWidth)
+  const [menu, setMenu] = useState<{ id: number; name: string; pinned: boolean; x: number; y: number } | null>(null)
   const dock = useRef<HTMLDivElement>(null)
   const tiles = useRef(new Map<string, HTMLButtonElement>())
   const keys = useRef<string[]>([])
@@ -74,29 +78,41 @@ export default function Dock({
   const leaving = useRef(0)
   const centres = useRef<number[]>([])
 
-  const room = Math.max(
+  const baseRoom = Math.max(
     5,
     Math.min(5 + Math.floor((wide - 900) / 54), Math.floor((wide - 520) / 40)),
   )
-  const ranked = [...groups].sort((a, b) => b.count - a.count)
+  // Pinned projects keep their pin order from SQLite and stay in front of the dock.
+  const ranked = [...groups].sort(
+    (a, b) =>
+      Number(!!b.pinned) - Number(!!a.pinned) ||
+      (a.pinned ? 0 : b.count - a.count),
+  )
+  const pinnedCount = ranked.filter((g) => g.pinned).length
+  const room = Math.max(baseRoom, Math.min(pinnedCount, Math.max(baseRoom, Math.floor((wide - 360) / 40))))
   const held = ranked.findIndex((g) => g.id === picked)
+  const shownProjects = ranked.filter(
+    (_g, i) => i < (held >= room ? room - 1 : room) || i === held,
+  )
+  const pinnedShown = shownProjects.filter((g) => g.pinned).length
+  const hasSplit = pinnedShown > 0 && pinnedShown < shownProjects.length
   const items: {
     key: string
     id: number | null
     name: string
     note: string
     colour: string
+    pinned?: boolean
   }[] = [
     { key: "all", id: null, name: t("Усі записи"), note: "", colour: "" },
-    ...ranked
-      .filter((g, i) => i < (held >= room ? room - 1 : room) || i === held)
-      .map((g) => ({
-        key: `g${g.id}`,
-        id: g.id,
-        name: g.name,
-        note: `${g.count}`,
-        colour: colourOf(g.name, g.colour),
-      })),
+    ...shownProjects.map((g) => ({
+      key: `g${g.id}`,
+      id: g.id,
+      name: g.name,
+      note: `${g.count}`,
+      colour: colourOf(g.name, g.colour),
+      pinned: !!g.pinned,
+    })),
     { key: "more", id: null, name: t("Усі проєкти"), note: `${groups.length}`, colour: "" },
     { key: "new", id: null, name: t("Новий проєкт"), note: "", colour: "" },
   ]
@@ -202,6 +218,23 @@ export default function Dock({
     setAt(to)
   }
 
+  useEffect(() => {
+    if (!menu) return
+    const down = (e: PointerEvent) => {
+      if ((e.target as HTMLElement | null)?.closest("[data-dock-menu]")) return
+      setMenu(null)
+    }
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMenu(null)
+    }
+    document.addEventListener("pointerdown", down, true)
+    window.addEventListener("keydown", key)
+    return () => {
+      document.removeEventListener("pointerdown", down, true)
+      window.removeEventListener("keydown", key)
+    }
+  }, [menu])
+
   const face = (i: number) => {
     const it = items[i]
     const kind = it.key === "all" || it.key === "more" || it.key === "new" ? it.key : "project"
@@ -214,6 +247,7 @@ export default function Dock({
         name={it.name}
         project={kind === "project" ? it.id : null}
         colour={it.colour}
+        pinned={!!it.pinned}
         more={kind === "more"}
         on={kind === "project" ? picked === it.id : kind === "all" && picked === null}
         // Only while something is actually in the air, and never on the
@@ -228,6 +262,20 @@ export default function Dock({
         onFocus={(e) => e.currentTarget.matches(":focus-visible") && setAt(i)}
         onBlur={gone}
         onKeyDown={(e) => keyed(e, i)}
+        onContextMenu={
+          kind === "project" && it.id !== null && onPin
+            ? (e) => {
+                e.preventDefault()
+                setMenu({
+                  id: it.id!,
+                  name: it.name,
+                  pinned: !!it.pinned,
+                  x: Math.min(Math.max(12, e.clientX), window.innerWidth - 200),
+                  y: Math.max(48, e.clientY - 46),
+                })
+              }
+            : undefined
+        }
         onClick={() =>
           kind === "new"
             ? onNew()
@@ -284,6 +332,9 @@ export default function Dock({
               }
             >
               {face(k + 1)}
+              {hasSplit && k === pinnedShown - 1 && (
+                <i className="dock-rule dock-rule-soft" aria-hidden />
+              )}
             </motion.div>
           ))}
         </AnimatePresence>
@@ -299,20 +350,37 @@ export default function Dock({
             onChange={(e) => setQuery(e.target.value)}
           />
           <div>
-            {groups
+            {ranked
               .filter((g) => g.name.toLowerCase().includes(query.toLowerCase()))
               .map((g) => (
-                <button
-                  key={g.id}
-                  onClick={() => {
-                    onPick(g.id)
-                    document.getElementById("all-projects")?.hidePopover()
-                  }}
-                >
-                  <i style={{ background: colourOf(g.name, g.colour) }} />
-                  {g.name}
-                  <small>{g.count}</small>
-                </button>
+                <div key={g.id} className="all-project-row">
+                  <button
+                    className="all-project-pick"
+                    onClick={() => {
+                      onPick(g.id)
+                      document.getElementById("all-projects")?.hidePopover()
+                    }}
+                  >
+                    <i style={{ background: colourOf(g.name, g.colour) }} />
+                    <span className="min-w-0 flex-1 truncate">{g.name}</span>
+                    <small>{g.count}</small>
+                  </button>
+                  {onPin && (
+                    <button
+                      type="button"
+                      className={`all-project-pin ${g.pinned ? "pinned" : ""}`}
+                      aria-pressed={!!g.pinned}
+                      title={g.pinned ? t("Відкріпити з доку") : t("Закріпити в доку")}
+                      aria-label={g.pinned ? t("Відкріпити з доку") : t("Закріпити в доку")}
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        onPin(g.id, !g.pinned)
+                      }}
+                    >
+                      {g.pinned ? <PinOff size={12} /> : <Pin size={12} />}
+                    </button>
+                  )}
+                </div>
               ))}
           </div>
         </div>
@@ -333,12 +401,41 @@ export default function Dock({
           className="dock-name"
         >
           {over !== null && <span className="text-faint">{t("Перенести в")}</span>}
+          {item?.pinned && over === null && (
+            <Pin size={10} className="shrink-0 text-accent" aria-hidden />
+          )}
           <span className="font-medium">{item?.name ?? ""}</span>
           {item?.note && over === null && (
             <span className="text-faint tabular-nums">{item.note}</span>
           )}
         </motion.span>
       </motion.div>
+      {menu &&
+        onPin &&
+        createPortal(
+          <div
+            data-dock-menu
+            role="menu"
+            style={{ left: menu.x, top: menu.y }}
+            className="filing-menu dock-context-menu"
+          >
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                onPin(menu.id, !menu.pinned)
+                setMenu(null)
+              }}
+              className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[12px] text-soft transition-colors hover:bg-surface hover:text-text"
+            >
+              {menu.pinned ? <PinOff size={12} /> : <Pin size={12} />}
+              <span>
+                {menu.pinned ? t("Відкріпити з доку") : t("Закріпити в доку")}
+              </span>
+            </button>
+          </div>,
+          document.body,
+        )}
     </div>
   )
 }
@@ -348,6 +445,7 @@ function Tile({
   name,
   project,
   colour,
+  pinned,
   more,
   on,
   lit,
@@ -357,6 +455,7 @@ function Tile({
   children,
   onDown,
   onClick,
+  onContextMenu,
   onFocus,
   onBlur,
   onKeyDown,
@@ -366,6 +465,7 @@ function Tile({
   /** What a meeting dropped here is filed under. null is the "all" tile. */
   project: number | null
   colour: string
+  pinned: boolean
   more: boolean
   on: boolean
   /** A meeting is being dragged over this one. */
@@ -377,6 +477,7 @@ function Tile({
   children: React.ReactNode
   onDown: () => void
   onClick: () => void
+  onContextMenu?: (e: React.MouseEvent<HTMLButtonElement>) => void
   onFocus: (e: React.FocusEvent<HTMLButtonElement>) => void
   onBlur: () => void
   onKeyDown: (e: React.KeyboardEvent<HTMLButtonElement>) => void
@@ -385,11 +486,13 @@ function Tile({
     <button
       ref={hold}
       data-project={project ?? undefined}
+      data-pinned={pinned || undefined}
       data-hot={hot || lit || undefined}
       data-on={on || undefined}
       popoverTarget={more ? "all-projects" : undefined}
       onPointerDown={onDown}
       onClick={onClick}
+      onContextMenu={onContextMenu}
       onFocus={onFocus}
       onBlur={onBlur}
       onKeyDown={onKeyDown}
@@ -413,6 +516,7 @@ function Tile({
         className={`dock-face ${colour ? "" : "plain"}`}
       >
         {children}
+        {pinned && <span className="dock-pin-mark" aria-hidden />}
       </motion.span>
       <motion.i
         animate={{ opacity: on ? 1 : 0 }}

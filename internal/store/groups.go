@@ -13,16 +13,17 @@ type Group struct {
 	Name   string `json:"name"`
 	Count  int    `json:"count"`
 	Colour string `json:"colour"` // empty means derived from the name
+	Pinned bool   `json:"pinned"`
 }
 
-// Groups lists groups with recording counts, busiest first.
+// Groups lists groups with pinned ones first (in pin order), then busiest first.
 func (d *DB) Groups() ([]Group, error) {
 	rows, err := d.sql.Query(`
-		SELECT g.id, g.name, g.colour, (
+		SELECT g.id, g.name, g.colour, g.pinned > 0, (
 			SELECT COUNT(*) FROM recordings r
 			WHERE r.folder = g.id AND r.deleted IS NULL
 		) AS held
-		FROM groups g ORDER BY held DESC, g.name`)
+		FROM groups g ORDER BY (g.pinned > 0) DESC, g.pinned ASC, held DESC, g.name`)
 	if err != nil {
 		return nil, err
 	}
@@ -31,7 +32,7 @@ func (d *DB) Groups() ([]Group, error) {
 	out := []Group{}
 	for rows.Next() {
 		var g Group
-		if err := rows.Scan(&g.ID, &g.Name, &g.Colour, &g.Count); err != nil {
+		if err := rows.Scan(&g.ID, &g.Name, &g.Colour, &g.Pinned, &g.Count); err != nil {
 			return nil, err
 		}
 		out = append(out, g)
@@ -66,6 +67,20 @@ func (d *DB) NewGroup(name string) (Group, error) {
 // Paint sets or clears a group's explicit colour.
 func (d *DB) Paint(id int64, colour string) error {
 	_, err := d.sql.Exec(`UPDATE groups SET colour = ? WHERE id = ?`, strings.TrimSpace(colour), id)
+	return err
+}
+
+// PinGroup pins a group to the front of the dock (keeping pin order) or unpins it.
+func (d *DB) PinGroup(id int64, pinned bool) error {
+	if !pinned {
+		_, err := d.sql.Exec(`UPDATE groups SET pinned = 0 WHERE id = ?`, id)
+		return err
+	}
+	_, err := d.sql.Exec(`
+		UPDATE groups SET pinned = CASE
+			WHEN pinned > 0 THEN pinned
+			ELSE (SELECT COALESCE(MAX(pinned), 0) + 1 FROM groups)
+		END WHERE id = ?`, id)
 	return err
 }
 

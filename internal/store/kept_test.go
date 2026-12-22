@@ -140,3 +140,101 @@ func TestApplyCountsWhatItCouldNotUse(t *testing.T) {
 		t.Fatalf("ignored %d, kept %d lines", ignored, len(k.Work))
 	}
 }
+
+func TestPortraitStepsAndPinnedRetireProtection(t *testing.T) {
+	k := fresh()
+	now := time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC)
+	k.Apply([]Word{{Do: "add", Kind: "work", Text: "Закріплене завдання"}}, "", 10, now)
+	k.Work[0].Pinned = true
+	k.ApplyPortrait(&Portrait{
+		About:    "Сервіс обліку замовлень",
+		Built:    []string{"Імпорт CSV", "імпорт csv"},
+		Building: []string{"Фільтр по клієнтах"},
+		Reworked: []string{"REST -> GraphQL"},
+	}, "Узгодили імпорт і почали фільтри", 10, now)
+
+	if k.Portrait == nil || len(k.Portrait.Built) != 1 || len(k.Steps) != 1 {
+		t.Fatalf("portrait/steps = %+v / %+v", k.Portrait, k.Steps)
+	}
+	// Empty portrait reply must not erase existing portrait.
+	k.ApplyPortrait(&Portrait{}, "Друга зустріч", 11, now.Add(time.Hour))
+	if k.Portrait.About != "Сервіс обліку замовлень" || len(k.Steps) != 2 {
+		t.Fatalf("empty portrait overwrote state: %+v steps=%+v", k.Portrait, k.Steps)
+	}
+	// Pinned items must never be retired by Tidy.
+	if changed := k.Tidy(Tidying{Retire: []Retirement{{ID: 1, State: "dropped", Why: "stale"}}}); changed != 0 || k.Work[0].State != "open" {
+		t.Fatalf("pinned item was retired: changed=%d state=%q", changed, k.Work[0].State)
+	}
+	// Swap and Drop keep Steps aligned with Seen.
+	k.Swap(10, 20)
+	if k.Steps[0].Recording != 20 {
+		t.Fatalf("Swap did not update step recording: %+v", k.Steps)
+	}
+	k.Drop(20)
+	if len(k.Steps) != 1 || k.Steps[0].Recording != 11 {
+		t.Fatalf("Drop did not remove step: %+v", k.Steps)
+	}
+}
+
+func TestSetItemsStateAndPinGroup(t *testing.T) {
+	db, err := Open(t.TempDir() + "/mt.db")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+
+	a, _ := db.NewGroup("Alpha")
+	b, _ := db.NewGroup("Beta")
+	c, _ := db.NewGroup("Gamma")
+	if err := db.PinGroup(c.ID, true); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.PinGroup(a.ID, true); err != nil {
+		t.Fatal(err)
+	}
+	groups, err := db.Groups()
+	if err != nil || len(groups) != 3 {
+		t.Fatalf("groups=%+v err=%v", groups, err)
+	}
+	if groups[0].ID != c.ID || !groups[0].Pinned || groups[1].ID != a.ID || !groups[1].Pinned || groups[2].ID != b.ID || groups[2].Pinned {
+		t.Fatalf("unexpected pin order: %+v", groups)
+	}
+	if err := db.PinGroup(c.ID, false); err != nil {
+		t.Fatal(err)
+	}
+	groups, _ = db.Groups()
+	if groups[0].ID != a.ID || groups[2].Pinned {
+		t.Fatalf("unpin failed: %+v", groups)
+	}
+
+	k := fresh()
+	k.Apply([]Word{
+		{Do: "add", Kind: "work", Text: "Old task 1"},
+		{Do: "add", Kind: "work", Text: "Old task 2"},
+	}, "", 1, time.Now())
+	if err := db.Keep(a.ID, k); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.SetItemsState(a.ID, []int{1}, "bogus"); err == nil {
+		t.Fatal("expected invalid state error")
+	}
+	if err := db.SetItemsState(a.ID, []int{1, 2}, "dropped"); err != nil {
+		t.Fatal(err)
+	}
+	st, err := db.Standing(a.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, w := range st.Work {
+		if w.State != "dropped" || !w.Done {
+			t.Fatalf("dropped item should be marked done in Standing: %+v", w)
+		}
+	}
+	if err := db.SetItemsState(a.ID, []int{1}, "open"); err != nil {
+		t.Fatal(err)
+	}
+	st, _ = db.Standing(a.ID)
+	if st.Work[0].Done || !st.Work[1].Done {
+		t.Fatalf("restore failed: %+v", st.Work)
+	}
+}
