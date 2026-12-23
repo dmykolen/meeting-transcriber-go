@@ -370,11 +370,8 @@ export type Standing = {
   missing: number
   /** The picture written from the document; null until a rebuild makes one. */
   brief: Brief | null
-  /** Cumulative living understanding of what the project is and builds. */
   portrait: Portrait | null
-  /** Meeting-by-meeting notes on what each folded meeting contributed. */
   steps: Step[]
-  /** Recording ids already folded into the kept document. */
   seen: number[]
   /** What the meetings were about, by how many of them had it. */
   topics: { topic: string; count: number; last: string }[]

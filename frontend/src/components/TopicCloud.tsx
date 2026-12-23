@@ -95,7 +95,7 @@ const ok = (c: { l: number; c: number; h: number }, dl = 0, dc = 1, alpha = 1) =
 function buildGraph(topics: Topic[], links: Link[], now: number) {
   const top = Math.max(...topics.map((x) => x.count), 1)
   const orbs: Orb[] = topics.map((x, i) => {
-    const angle = i * 2.39996 // golden angle spiral for deterministic spread
+    const angle = i * 2.39996
     const dist = 24 + Math.sqrt(i) * 34
     return {
       key: norm(x.topic),
@@ -137,7 +137,6 @@ function buildGraph(topics: Topic[], links: Link[], now: number) {
     .velocityDecay(0.42)
     .stop()
 
-  // Pre-settle to compute a balanced framing box.
   for (let i = 0; i < 240; i++) sim.tick()
 
   const left = Math.min(...orbs.map((o) => o.x - o.r))
@@ -249,7 +248,6 @@ export default function TopicCloud({
   const sig = JSON.stringify([shown, links])
   const graph = useMemo(
     () => (shown.length ? buildGraph(shown, links, Date.now()) : null),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [sig],
   )
 
@@ -270,7 +268,6 @@ export default function TopicCloud({
   const active = dragging ?? hot ?? (picked ? norm(picked) : null)
   activeRef.current = active
 
-  // Live animation loop: advances physics while warm and glides pulses along edges.
   useEffect(() => {
     if (!graph) return
     const sim = graph.sim as unknown as Simulation<Orb, undefined>
@@ -280,7 +277,6 @@ export default function TopicCloud({
     const maxY = minY + boxH
 
     if (!still) {
-      // Gentle bloom-in impulse on mount.
       for (const o of graph.orbs) {
         o.vx = (o.x * 0.04) + (Math.sin(o.r) * 1.1)
         o.vy = (o.y * 0.04) + (Math.cos(o.r) * 1.1)
@@ -293,7 +289,6 @@ export default function TopicCloud({
     const syncDOM = (elapsed: number) => {
       for (let i = 0; i < graph.orbs.length; i++) {
         const o = graph.orbs[i]
-        // Keep nodes inside the framed viewport with soft bounce.
         const pad = o.r + 12
         if (o.x < minX + pad) o.x = minX + pad
         if (o.x > maxX - pad) o.x = maxX - pad
@@ -403,7 +398,8 @@ export default function TopicCloud({
     if (!d.moved) {
       d.moved = true
       setDragging(d.orb.key)
-      simRef.current?.alphaTarget(0.26).restart()
+      const sim = simRef.current
+      if (sim) sim.alpha(Math.max(sim.alpha(), 0.26)).alphaTarget(0.26)
     }
     const pt = toSvgCoords(e.clientX, e.clientY)
     if (!pt) return
@@ -457,9 +453,7 @@ export default function TopicCloud({
               setPalette(key)
               try {
                 localStorage.setItem("mt.topics.palette", key)
-              } catch {
-                // ignore storage errors
-              }
+              } catch {}
             }}
             style={{
               background: `linear-gradient(135deg, ${ok(p.ramp[0])}, ${ok(p.ramp[1])} 50%, ${ok(p.ramp[3])})`,
@@ -613,7 +607,6 @@ export default function TopicCloud({
                   }
                 }}
               >
-                {/* Soft radial aura behind each dark-glass node */}
                 <circle
                   r={o.r * (isHot || chosen ? 1.85 : 1.5)}
                   fill={`url(#${id}-halo-${i})`}
@@ -621,7 +614,6 @@ export default function TopicCloud({
                   style={{ transition: "opacity 0.24s ease" }}
                 />
 
-                {/* Animated radar pulse on the freshest or selected topics */}
                 {!still && (isHot || chosen || fresh) && (
                   <circle
                     r={o.r}
@@ -633,7 +625,6 @@ export default function TopicCloud({
                   />
                 )}
 
-                {/* Translucent dark-glass core with crisp neon rim */}
                 <circle
                   r={o.r}
                   fill={`url(#${id}-core-${i})`}
@@ -642,7 +633,6 @@ export default function TopicCloud({
                   strokeWidth={chosen ? 2.4 : isHot ? 2 : 1.35}
                 />
 
-                {/* Subtle inner precision hairline for larger nodes */}
                 {o.r >= 34 && (
                   <circle
                     r={o.r - 4.5}

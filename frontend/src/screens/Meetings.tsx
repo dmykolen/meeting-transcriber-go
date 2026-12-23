@@ -504,8 +504,12 @@ export default function Workspace({
           setOpen(null)
         }}
         onPin={async (id, pinned) => {
-          await Api.PinGroup(id, pinned)
-          load()
+          try {
+            await Api.PinGroup(id, pinned)
+            load()
+          } catch (e) {
+            setProblem(why(e))
+          }
         }}
         onNew={() => setNaming(true)}
       />

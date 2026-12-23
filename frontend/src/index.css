@@ -2558,7 +2558,6 @@ html.strip-window body {
   outline-offset: 1px;
 }
 
-/* The interactive neon constellation of a project's topics. */
 .topic-map {
   position: relative;
   margin: 0;
@@ -2622,7 +2621,7 @@ html.strip-window body {
 .topic-map .orb-drag {
   cursor: grabbing;
 }
-.topic-map .orb:focus-visible {
+.topic-map .orb:focus {
   outline: none;
 }
 .topic-map .orb:focus-visible circle:nth-of-type(2) {
@@ -4515,10 +4514,6 @@ html.design #root {
 .winter-sky-bg {
   z-index: -1;
 }
-.winter-sky-fg {
-  z-index: 15;
-  mix-blend-mode: screen;
-}
 .winter-toggle {
   display: grid;
   place-items: center;
@@ -4574,6 +4569,10 @@ html.design #root {
 }
 .winter-corner-tree:active {
   transform: scale(0.97);
+}
+.winter-corner-tree.is-paused .winter-bulb,
+.winter-corner-tree.is-paused .winter-star {
+  animation-play-state: paused;
 }
 .winter-empty-wrap {
   position: relative;

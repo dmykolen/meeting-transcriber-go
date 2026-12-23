@@ -52,7 +52,6 @@ func TestProjectIsFoldedIntoStreamsTidiedAndDescribed(t *testing.T) {
 				 {"do":"add","kind":"work","id":0,"text":"Зробити архітектурну схему","owner":"","due":"","state":"","stream":"Ролі"},
 				 {"do":"add","kind":"decision","id":0,"text":"Лише VPN","owner":"","due":"","state":"","stream":"Доступ"}]}`
 			} else {
-				// Later meetings see both the accumulated portrait and open streams.
 				if !strings.Contains(req.Input, `stream "Ролі" (2 open)`) || !strings.Contains(req.Input, "Внутрішній сервіс ролей і доступів.") {
 					t.Errorf("the second fold was not shown the picture and portrait so far:\n%s", req.Input)
 				}
@@ -213,5 +212,91 @@ func TestProjectUpdatesAtOnceKeepEveryMeeting(t *testing.T) {
 				t.Fatalf("a meeting is missing from the document: folded %v of %v, %d lines", kept.Seen, ids, len(kept.Work))
 			}
 		})
+	}
+}
+
+func TestUserItemEditsSurviveConcurrentAdvance(t *testing.T) {
+	inFlight := make(chan struct{})
+	release := make(chan struct{})
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			Text struct {
+				Format struct{ Name string } `json:"format"`
+			} `json:"text"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			t.Error(err)
+		}
+		answer := `{"headline":"h","streams":[],"decisions":[],"attention":[]}`
+		if req.Text.Format.Name == "project_changes" {
+			close(inFlight)
+			<-release
+			answer = `{"status":"s","about":"proj","built":["b"],"building":[],"reworked":[],"step":"done","changes":[{"do":"add","kind":"work","id":0,"text":"From meeting","owner":"","due":"","state":"","stream":"S"}]}`
+		}
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]any{"id": "r", "object": "response", "status": "completed", "output": []any{map[string]any{
+			"id": "m", "type": "message", "role": "assistant", "status": "completed",
+			"content": []any{map[string]any{"type": "output_text", "text": answer, "annotations": []any{}}}}}})
+	}))
+	defer server.Close()
+	t.Setenv("OPENAI_BASE_URL", server.URL+"/v1")
+
+	lib, db, _ := setup(t, &fakeEngine{})
+	lib.Brain(insights.New(insights.Setup{Language: "uk", Provider: "openai", OpenAIKey: "test-key-not-real", OpenAIModel: "test-model"}))
+	g, err := db.NewGroup("P")
+	if err != nil {
+		t.Fatal(err)
+	}
+	seed := &store.Kept{Work: []store.Item{}, Decisions: []store.Item{}, Questions: []store.Item{}}
+	seed.Apply([]store.Word{
+		{Do: "add", Kind: "work", Text: "Old task", Stream: "S"},
+		{Do: "add", Kind: "work", Text: "Keep task", Stream: "S"},
+	}, "", 100, time.Date(2026, 10, 1, 10, 0, 0, 0, time.UTC))
+	if err := db.Keep(g.ID, seed); err != nil {
+		t.Fatal(err)
+	}
+	rec, err := db.Add(store.Recording{Kind: store.Meeting, Title: "m", Audio: "a.wav", Started: time.Date(2026, 12, 20, 10, 0, 0, 0, time.UTC)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := db.SaveSummary(rec.ID, &store.Summary{Title: "m", Overview: "o"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Assign(rec.ID, g.ID); err != nil {
+		t.Fatal(err)
+	}
+
+	done := make(chan error, 1)
+	go func() {
+		done <- lib.Advance(context.Background(), rec.ID)
+	}()
+
+	<-inFlight
+	if err := lib.SetItemsState(g.ID, []int{1}, "dropped"); err != nil {
+		t.Fatal(err)
+	}
+	if err := lib.PinItem(g.ID, 2, "Edited by user", "Marta", ""); err != nil {
+		t.Fatal(err)
+	}
+	close(release)
+	if err := <-done; err != nil {
+		t.Fatal(err)
+	}
+
+	kept, err := db.Held(g.ID)
+	if err != nil || kept == nil {
+		t.Fatalf("kept=%v err=%v", kept, err)
+	}
+	if len(kept.Work) != 3 {
+		t.Fatalf("expected 3 work items, got %+v", kept.Work)
+	}
+	if kept.Work[0].State != "dropped" {
+		t.Fatalf("item 1 lost dropped state: %+v", kept.Work[0])
+	}
+	if !kept.Work[1].Pinned || kept.Work[1].Text != "Edited by user" || kept.Work[1].Owner != "Marta" {
+		t.Fatalf("item 2 lost pin edit: %+v", kept.Work[1])
+	}
+	if kept.Work[2].Text != "From meeting" {
+		t.Fatalf("new item missing: %+v", kept.Work[2])
 	}
 }

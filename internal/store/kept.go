@@ -9,8 +9,6 @@ import (
 	"time"
 )
 
-// Portrait is the living, cumulative understanding of what the project is,
-// what has been built, what is being implemented, and what was reworked.
 type Portrait struct {
 	About    string   `json:"about"`
 	Built    []string `json:"built"`
@@ -18,7 +16,6 @@ type Portrait struct {
 	Reworked []string `json:"reworked"`
 }
 
-// Step records what one meeting revealed or changed in the project.
 type Step struct {
 	Recording int64     `json:"recording"`
 	When      time.Time `json:"when"`
@@ -235,24 +232,18 @@ type Move struct {
 // Rename turns one stream's name into another's, merging them if both exist.
 type Rename struct{ From, To string }
 
-// ApplyPortrait updates the cumulative project portrait and appends or replaces
-// the meeting's step note. Empty portrait replies leave any existing portrait intact.
 func (k *Kept) ApplyPortrait(p *Portrait, step string, from int64, when time.Time) {
 	if p != nil {
 		about := strings.TrimSpace(p.About)
-		built := cleanBullets(p.Built)
-		building := cleanBullets(p.Building)
-		reworked := cleanBullets(p.Reworked)
-		if about != "" {
-			k.Portrait = &Portrait{
-				About:    about,
-				Built:    built,
-				Building: building,
-				Reworked: reworked,
-			}
-		} else if len(built) > 0 || len(building) > 0 || len(reworked) > 0 {
+		built := capBullets(cleanBullets(p.Built), 12)
+		building := capBullets(cleanBullets(p.Building), 12)
+		reworked := capBullets(cleanBullets(p.Reworked), 8)
+		if about != "" || len(built) > 0 || len(building) > 0 || len(reworked) > 0 {
 			if k.Portrait == nil {
 				k.Portrait = &Portrait{Built: []string{}, Building: []string{}, Reworked: []string{}}
+			}
+			if about != "" {
+				k.Portrait.About = about
 			}
 			if len(built) > 0 {
 				k.Portrait.Built = built
@@ -276,6 +267,13 @@ func (k *Kept) ApplyPortrait(p *Portrait, step string, from int64, when time.Tim
 	}
 }
 
+func capBullets(in []string, limit int) []string {
+	if len(in) > limit {
+		return in[:limit]
+	}
+	return in
+}
+
 func cleanBullets(in []string) []string {
 	out := make([]string, 0, len(in))
 	seen := map[string]bool{}
@@ -292,8 +290,8 @@ func cleanBullets(in []string) []string {
 }
 
 // Tidy applies a pass over the document and returns how many changes took. A
-// pinned line keeps its words and is never merged away or retired; a decision is
-// never retired, only merged or moved.
+// pinned line keeps its words and is never merged away; a decision is never
+// retired, only merged or moved.
 func (k *Kept) Tidy(t Tidying) (changed int) {
 	for _, m := range t.Merges {
 		keep, kind := k.find(m.Keep)
@@ -458,7 +456,6 @@ func (d *DB) Tick(group int64, id int, done bool) error {
 	return nil
 }
 
-// SetItemsState sets the state of the named work items in a project document.
 func (d *DB) SetItemsState(group int64, ids []int, state string) error {
 	if state != "open" && state != "done" && state != "dropped" {
 		return errors.New("invalid item state")

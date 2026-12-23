@@ -1,16 +1,14 @@
-/** Stable, vivid defaults for people and projects — no pale pastels. Explicit
- * user colours remain untouched; collisions within a meeting use the next free hue. */
 const WHEEL: readonly [hue: number, light: number, chroma: number][] = [
-  [28, 63, 0.24], // fiery coral-red
-  [56, 73, 0.2], // rich amber-gold
-  [142, 70, 0.24], // electric emerald-lime
-  [168, 65, 0.19], // deep jewel teal
-  [232, 62, 0.23], // vibrant electric azure
-  [262, 55, 0.26], // deep royal cobalt
-  [304, 59, 0.27], // vivid electric purple
-  [342, 62, 0.25], // hot magenta-rose
-  [84, 77, 0.19], // bright warm gold
-  [12, 57, 0.24], // rich crimson ruby
+  [28, 63, 0.24],
+  [56, 73, 0.2],
+  [142, 70, 0.24],
+  [168, 65, 0.19],
+  [232, 62, 0.23],
+  [262, 55, 0.26],
+  [304, 59, 0.27],
+  [342, 62, 0.25],
+  [84, 77, 0.19],
+  [12, 57, 0.24],
 ]
 
 /**
@@ -88,10 +86,6 @@ export function hex(colour: string): string {
 export const wash = (colour: string, percent = 14) =>
   `color-mix(in oklch, ${colour} ${percent}%, transparent)`
 
-/**
- * Text that stays readable on a tile of any of these across both Safari and
- * Chromium/WebView2.
- */
 export function on(colour: string): string {
   const m = colour.match(/^oklch\(\s*([\d.]+)%/i)
   if (m) return Number(m[1]) >= 69 ? "#090b12" : "#ffffff"

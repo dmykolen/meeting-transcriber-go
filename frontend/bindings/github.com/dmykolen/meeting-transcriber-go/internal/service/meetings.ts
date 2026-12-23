@@ -387,9 +387,6 @@ export function People(): $CancellablePromise<store$0.Person[]> {
     });
 }
 
-/**
- * PinGroup pins a group to the front of the dock or unpins it.
- */
 export function PinGroup(id: number, pinned: boolean): $CancellablePromise<void> {
     return $Call.ByID(3038181226, id, pinned);
 }
@@ -581,9 +578,6 @@ export function SearchKnowledge(query: string, semantic: boolean): $CancellableP
     });
 }
 
-/**
- * SetItemsState updates the state (open, done, dropped) of work items in a project document.
- */
 export function SetItemsState(group: number, ids: number[], state: string): $CancellablePromise<void> {
     return $Call.ByID(929462213, group, ids, state);
 }

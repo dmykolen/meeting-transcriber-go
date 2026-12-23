@@ -44,7 +44,6 @@ import { locale, t, tr } from "../i18n"
 const STALE_MS = 30 * 86_400_000
 const norm = (s: string) => s.trim().replace(/\s+/g, " ").toLowerCase()
 
-/** Model-maintained project state, with cumulative living portrait and immediate meetings access. */
 export default function Project({
   id,
   groups,
@@ -272,8 +271,12 @@ export default function Project({
           type="button"
           aria-pressed={!!group.pinned}
           onClick={async () => {
-            await Api.PinGroup(id, !group.pinned)
-            onChanged()
+            try {
+              await Api.PinGroup(id, !group.pinned)
+              onChanged()
+            } catch (e) {
+              setProblem(why(e))
+            }
           }}
           title={group.pinned ? t("Відкріпити з доку") : t("Закріпити в доку")}
           aria-label={group.pinned ? t("Відкріпити з доку") : t("Закріпити в доку")}
@@ -627,7 +630,7 @@ export default function Project({
             <summary className="flex cursor-pointer select-none items-center gap-2 text-[10px] uppercase tracking-[0.14em] text-faint transition-colors hover:text-soft">
               <ListChecks size={11} /> {t("Усі пункти")}
               <span className="ml-auto tabular-nums normal-case tracking-normal">
-                {recentWork.length + state.decisions.length + state.questions.length}
+                {state.work.length + state.decisions.length + state.questions.length}
               </span>
             </summary>
 

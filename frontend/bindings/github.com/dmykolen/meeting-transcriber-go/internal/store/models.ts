@@ -1069,20 +1069,12 @@ export class Source {
     }
 }
 
-/**
- * Standing is the mechanical project rollup built from stored meetings.
- */
-/**
- * Portrait is the living, cumulative understanding of what the project is,
- * what has been built, what is being implemented, and what was reworked.
- */
 export class Portrait {
     "about": string;
     "built": string[];
     "building": string[];
     "reworked": string[];
 
-    /** Creates a new Portrait instance. */
     constructor($$source: Partial<Portrait> = {}) {
         if (!("about" in $$source)) {
             this["about"] = "";
@@ -1100,9 +1092,6 @@ export class Portrait {
         Object.assign(this, $$source);
     }
 
-    /**
-     * Creates a new Portrait instance from a string or object.
-     */
     static createFrom($$source: any = {}): Portrait {
         const $$createField1_0 = $$createType6;
         const $$createField2_0 = $$createType6;
@@ -1121,15 +1110,11 @@ export class Portrait {
     }
 }
 
-/**
- * Step records what one meeting revealed or changed in the project.
- */
 export class Step {
     "recording": number;
     "when": string;
     "note": string;
 
-    /** Creates a new Step instance. */
     constructor($$source: Partial<Step> = {}) {
         if (!("recording" in $$source)) {
             this["recording"] = 0;
@@ -1144,15 +1129,15 @@ export class Step {
         Object.assign(this, $$source);
     }
 
-    /**
-     * Creates a new Step instance from a string or object.
-     */
     static createFrom($$source: any = {}): Step {
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         return new Step($$parsedSource as Partial<Step>);
     }
 }
 
+/**
+ * Standing is the mechanical project rollup built from stored meetings.
+ */
 export class Standing {
     "meetings": number;
     "hours": number;
@@ -1180,20 +1165,8 @@ export class Standing {
      * before pictures existed, until it is rebuilt.
      */
     "brief": Brief | null;
-
-    /**
-     * The cumulative living understanding of the project, built meeting by meeting.
-     */
     "portrait": Portrait | null;
-
-    /**
-     * What each folded meeting contributed to the project.
-     */
     "steps": Step[];
-
-    /**
-     * Recording ids already folded into the document.
-     */
     "seen": number[];
 
     /**

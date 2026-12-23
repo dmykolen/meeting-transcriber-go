@@ -82,7 +82,6 @@ export default function Dock({
     5,
     Math.min(5 + Math.floor((wide - 900) / 54), Math.floor((wide - 520) / 40)),
   )
-  // Pinned projects keep their pin order from SQLite and stay in front of the dock.
   const ranked = [...groups].sort(
     (a, b) =>
       Number(!!b.pinned) - Number(!!a.pinned) ||

@@ -156,16 +156,13 @@ func TestPortraitStepsAndPinnedRetireProtection(t *testing.T) {
 	if k.Portrait == nil || len(k.Portrait.Built) != 1 || len(k.Steps) != 1 {
 		t.Fatalf("portrait/steps = %+v / %+v", k.Portrait, k.Steps)
 	}
-	// Empty portrait reply must not erase existing portrait.
 	k.ApplyPortrait(&Portrait{}, "Друга зустріч", 11, now.Add(time.Hour))
 	if k.Portrait.About != "Сервіс обліку замовлень" || len(k.Steps) != 2 {
 		t.Fatalf("empty portrait overwrote state: %+v steps=%+v", k.Portrait, k.Steps)
 	}
-	// Pinned items must never be retired by Tidy.
 	if changed := k.Tidy(Tidying{Retire: []Retirement{{ID: 1, State: "dropped", Why: "stale"}}}); changed != 0 || k.Work[0].State != "open" {
 		t.Fatalf("pinned item was retired: changed=%d state=%q", changed, k.Work[0].State)
 	}
-	// Swap and Drop keep Steps aligned with Seen.
 	k.Swap(10, 20)
 	if k.Steps[0].Recording != 20 {
 		t.Fatalf("Swap did not update step recording: %+v", k.Steps)
@@ -236,5 +233,50 @@ func TestSetItemsStateAndPinGroup(t *testing.T) {
 	st, _ = db.Standing(a.ID)
 	if st.Work[0].Done || !st.Work[1].Done {
 		t.Fatalf("restore failed: %+v", st.Work)
+	}
+}
+
+func TestApplyPortraitPreservesListsAndEnforcesCaps(t *testing.T) {
+	k := fresh()
+	now := time.Date(2026, 12, 20, 10, 0, 0, 0, time.UTC)
+	k.ApplyPortrait(&Portrait{
+		About:    "Initial description",
+		Built:    []string{"A", "B"},
+		Building: []string{"C"},
+		Reworked: []string{"X -> Y"},
+	}, "Step 1", 1, now)
+
+	k.ApplyPortrait(&Portrait{
+		About:    "Refined description",
+		Built:    []string{},
+		Building: nil,
+		Reworked: []string{},
+	}, "Step 2", 2, now.Add(time.Hour))
+
+	if k.Portrait.About != "Refined description" {
+		t.Fatalf("about=%q", k.Portrait.About)
+	}
+	if len(k.Portrait.Built) != 2 || k.Portrait.Built[0] != "A" || k.Portrait.Built[1] != "B" {
+		t.Fatalf("built wiped: %+v", k.Portrait.Built)
+	}
+	if len(k.Portrait.Building) != 1 || k.Portrait.Building[0] != "C" {
+		t.Fatalf("building wiped: %+v", k.Portrait.Building)
+	}
+	if len(k.Portrait.Reworked) != 1 || k.Portrait.Reworked[0] != "X -> Y" {
+		t.Fatalf("reworked wiped: %+v", k.Portrait.Reworked)
+	}
+
+	many := make([]string, 20)
+	for i := range many {
+		many[i] = string(rune('A'+i)) + " item"
+	}
+	k.ApplyPortrait(&Portrait{
+		Built:    many,
+		Building: many,
+		Reworked: many,
+	}, "", 3, now.Add(2*time.Hour))
+	if len(k.Portrait.Built) != 12 || len(k.Portrait.Building) != 12 || len(k.Portrait.Reworked) != 8 {
+		t.Fatalf("caps not enforced: built=%d building=%d reworked=%d",
+			len(k.Portrait.Built), len(k.Portrait.Building), len(k.Portrait.Reworked))
 	}
 }

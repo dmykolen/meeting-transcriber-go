@@ -16,7 +16,6 @@ type Group struct {
 	Pinned bool   `json:"pinned"`
 }
 
-// Groups lists groups with pinned ones first (in pin order), then busiest first.
 func (d *DB) Groups() ([]Group, error) {
 	rows, err := d.sql.Query(`
 		SELECT g.id, g.name, g.colour, g.pinned > 0, (
@@ -70,7 +69,6 @@ func (d *DB) Paint(id int64, colour string) error {
 	return err
 }
 
-// PinGroup pins a group to the front of the dock (keeping pin order) or unpins it.
 func (d *DB) PinGroup(id int64, pinned bool) error {
 	if !pinned {
 		_, err := d.sql.Exec(`UPDATE groups SET pinned = 0 WHERE id = ?`, id)

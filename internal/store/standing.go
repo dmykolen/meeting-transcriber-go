@@ -26,11 +26,8 @@ type Standing struct {
 	// The picture the model wrote from the document; nil for a document made
 	// before pictures existed, until it is rebuilt.
 	Brief *Brief `json:"brief"`
-	// The cumulative living understanding of the project, built meeting by meeting.
 	Portrait *Portrait `json:"portrait"`
-	// What each folded meeting contributed to the project.
 	Steps []Step `json:"steps"`
-	// Recording ids already folded into the document.
 	Seen []int64 `json:"seen"`
 	// What the meetings were about, by how many of them said it.
 	Topics []Topic `json:"topics"`

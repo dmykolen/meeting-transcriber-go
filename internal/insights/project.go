@@ -8,7 +8,6 @@ import (
 	"strings"
 )
 
-// Portrait is the cumulative understanding of a project as the prompts exchange it.
 type Portrait struct {
 	About    string   `json:"about"`
 	Built    []string `json:"built"`
@@ -16,7 +15,6 @@ type Portrait struct {
 	Reworked []string `json:"reworked"`
 }
 
-// AdvanceResult is the full structured update produced from one meeting.
 type AdvanceResult struct {
 	Status   string   `json:"status"`
 	About    string   `json:"about"`
@@ -77,7 +75,7 @@ Keep tracked lines STRICTLY lean — ongoing engineering/feature development alr
 
 Rules for "changes", in order of importance:
 1. Check existing lines first and refer to their id: "restate" when mentioned again, "update" when wording, owner or deadline genuinely changed. Never create duplicate lines for the same thing.
-2. Actively close finished or superseded open work and questions: whenever this meeting shows a feature/task was completed, shipped, abandoned, or replaced by a new approach, emit "close" with state "done" or "dropped", or "answer" with the answer in text.
+2. Actively close finished or superseded open work and questions: whenever this meeting shows a feature/task was completed, shipped, abandoned, or replaced by a new approach, emit "close" with state "done" or "dropped", or "answer" with the answer in text. Lines the meeting does not mention stay as they are.
 3. "add" ONLY what is genuinely missing and worth tracking long-term. Most meetings add 0 to 2 lines; an empty changes list is often the best answer.
 4. "overturn" only a decision this meeting explicitly reverses, with the replacement in text. Never delete the old one.
 5. Owners: a real name as given. Leave owner empty when only a label such as SPEAKER_05 is given.
@@ -238,9 +236,6 @@ type Line struct {
 	Last   int // the number of the meeting that last touched it; 0 when not shown
 }
 
-// Held renders the document the way the model reads it: the cumulative portrait
-// plus the open lines by stream. Finished lines are only counted, so the prompt
-// stays bounded to the project's present rather than its whole raw history.
 func Held(status string, portrait *Portrait, lines []Line) string {
 	open := func(l Line) bool { return l.State == "open" || l.State == "standing" }
 	var names []string

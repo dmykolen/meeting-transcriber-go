@@ -15,14 +15,6 @@ type Pos = {
 
 const MENU_WIDTH = 220
 
-/**
- * Which project this meeting belongs to.
- *
- * Rendered into document.body via a portal so it never inherits pointer-events: none
- * or opacity: 0 from hover-revealed row actions, never collides on element IDs
- * between the meeting list and open transcript reader, and works identically in
- * macOS WKWebView and Windows WebView2.
- */
 export default function Filing({
   recording,
   groups,
@@ -46,12 +38,16 @@ export default function Filing({
   const [pos, setPos] = useState<Pos | null>(null)
   const trigger = useRef<HTMLButtonElement>(null)
   const menu = useRef<HTMLDivElement>(null)
+  const onOpenChangeRef = useRef(onOpenChange)
+  onOpenChangeRef.current = onOpenChange
   const pick = picked(recording)
 
   const set = (next: boolean) => {
     setOpen(next)
     onOpenChange?.(next)
   }
+
+  useEffect(() => () => onOpenChangeRef.current?.(false), [])
 
   useLayoutEffect(() => {
     if (!open || !trigger.current) return
@@ -135,7 +131,6 @@ export default function Filing({
       window.removeEventListener("scroll", scrolled, true)
       window.removeEventListener("resize", resized)
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open])
 
   const choose = (group: number) => {
