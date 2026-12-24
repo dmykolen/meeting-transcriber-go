@@ -38,7 +38,6 @@ export default function App() {
   const [note, setNote] = useState<number | null>(null)
   const [winter, setWinter] = useState(readWinter)
   const [reindeerSummon, setReindeerSummon] = useState(0)
-  const [recordingActive, setRecordingActive] = useState(false)
   const update = useUpdate()
 
   // Polled rather than pushed: one small object once a second, and an event
@@ -140,7 +139,6 @@ export default function App() {
     <div className="app-root flex h-full flex-col">
       <WinterSky
         enabled={winter}
-        paused={recordingActive}
         summon={reindeerSummon}
         onSummon={() => setReindeerSummon((n) => n + 1)}
       />
@@ -201,7 +199,6 @@ export default function App() {
           <Rail
             update={update}
             screen={screen}
-            onRecording={setRecordingActive}
             onChange={(s) => {
               setOpen(null)
               setScreen(s)

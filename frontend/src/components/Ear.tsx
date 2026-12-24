@@ -49,7 +49,7 @@ const row = {
  * keyboard, pulls out a drawer with the rest: Record with its shortcut, and a
  * pause for a conversation that is nobody's business.
  */
-export default function Ear({ onRecording }: { onRecording?: (active: boolean) => void }) {
+export default function Ear() {
   const [state, setState] = useState<Listening | null>(null)
   const [open, setOpen] = useState(false)
   // The control the glowing plate sits under.
@@ -59,19 +59,12 @@ export default function Ear({ onRecording }: { onRecording?: (active: boolean) =
   const closing = useRef(0)
   // After Escape or a choice, focus returning to the button does not reopen it.
   const dismissed = useRef(false)
-  const onRecordingRef = useRef(onRecording)
-  onRecordingRef.current = onRecording
 
   useEffect(() => {
     let alive = true
     const read = () =>
       Meetings.Listening()
-        .then((s) => {
-          if (!alive) return
-          const next = s as Listening
-          setState(next)
-          onRecordingRef.current?.(recording(next))
-        })
+        .then((s) => alive && setState(s as Listening))
         .catch(() => {})
     read()
     const timer = setInterval(read, 1000)

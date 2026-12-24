@@ -46,12 +46,10 @@ export default function Rail({
   screen,
   onChange,
   update,
-  onRecording,
 }: {
   screen: Screen
   onChange: (s: Screen) => void
   update: ReturnType<typeof useUpdate>
-  onRecording?: (active: boolean) => void
 }) {
   return (
     <nav className="app-rail no-drag flex w-[58px] shrink-0 flex-col items-center gap-0.5 border-r border-line/60 px-2 pt-2">
@@ -91,7 +89,7 @@ export default function Rail({
         )
       })}
 
-      <Ear onRecording={onRecording} />
+      <Ear />
       <Version update={update} />
     </nav>
   )

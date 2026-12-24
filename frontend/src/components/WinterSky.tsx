@@ -665,28 +665,112 @@ function drawSleigh(
   }
 }
 
-function CornerTree({ onSummon, paused }: { onSummon: () => void; paused: boolean }) {
-  const bulbs: { cx: number; cy: number; c: string; d: number }[] = [
-    { cx: 34, cy: 25, c: "#ffd859", d: 0.0 },
-    { cx: 29, cy: 36, c: "#ff2e4d", d: 0.5 },
-    { cx: 40, cy: 37, c: "#38bdf8", d: 1.1 },
-    { cx: 24, cy: 48, c: "#22e57b", d: 1.6 },
-    { cx: 34, cy: 50, c: "#ffd859", d: 0.3 },
-    { cx: 45, cy: 49, c: "#ff2e4d", d: 2.0 },
-    { cx: 19, cy: 61, c: "#38bdf8", d: 0.9 },
-    { cx: 30, cy: 63, c: "#ff2e4d", d: 1.4 },
-    { cx: 41, cy: 63, c: "#ffd859", d: 2.3 },
-    { cx: 50, cy: 61, c: "#22e57b", d: 0.7 },
-    { cx: 16, cy: 73, c: "#ffd859", d: 1.8 },
-    { cx: 27, cy: 75, c: "#22e57b", d: 0.2 },
-    { cx: 39, cy: 75, c: "#38bdf8", d: 1.2 },
-    { cx: 52, cy: 73, c: "#ff2e4d", d: 2.5 },
-  ]
+const TREE_BULBS: { cx: number; cy: number; c: string; d: number }[] = [
+  { cx: 34, cy: 25, c: "#ffd859", d: 0.0 },
+  { cx: 29, cy: 36, c: "#ff2e4d", d: 0.5 },
+  { cx: 40, cy: 37, c: "#38bdf8", d: 1.1 },
+  { cx: 24, cy: 48, c: "#22e57b", d: 1.6 },
+  { cx: 34, cy: 50, c: "#ffd859", d: 0.3 },
+  { cx: 45, cy: 49, c: "#ff2e4d", d: 2.0 },
+  { cx: 19, cy: 61, c: "#38bdf8", d: 0.9 },
+  { cx: 30, cy: 63, c: "#ff2e4d", d: 1.4 },
+  { cx: 41, cy: 63, c: "#ffd859", d: 2.3 },
+  { cx: 50, cy: 61, c: "#22e57b", d: 0.7 },
+  { cx: 16, cy: 73, c: "#ffd859", d: 1.8 },
+  { cx: 27, cy: 75, c: "#22e57b", d: 0.2 },
+  { cx: 39, cy: 75, c: "#38bdf8", d: 1.2 },
+  { cx: 52, cy: 73, c: "#ff2e4d", d: 2.5 },
+]
 
+function TreeDefs({ prefix }: { prefix: string }) {
+  return (
+    <>
+      <radialGradient id={`${prefix}-glow`} cx="50%" cy="68%" r="50%">
+        <stop offset="0%" stopColor="#ffcb5c" stopOpacity="0.3" />
+        <stop offset="65%" stopColor="#16a34a" stopOpacity="0.12" />
+        <stop offset="100%" stopColor="#000000" stopOpacity="0" />
+      </radialGradient>
+      <linearGradient id={`${prefix}-pine`} x1="34" y1="14" x2="34" y2="82" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stopColor="#1fa660" />
+        <stop offset="48%" stopColor="#0e7241" />
+        <stop offset="100%" stopColor="#063e24" />
+      </linearGradient>
+      <linearGradient id={`${prefix}-pine-hi`} x1="20" y1="20" x2="48" y2="78" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stopColor="#34d399" stopOpacity="0.36" />
+        <stop offset="100%" stopColor="#064e3b" stopOpacity="0" />
+      </linearGradient>
+      <radialGradient id={`${prefix}-star-halo`} cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stopColor="#fff4b8" stopOpacity="0.95" />
+        <stop offset="40%" stopColor="#fbbf24" stopOpacity="0.45" />
+        <stop offset="100%" stopColor="#fbbf24" stopOpacity="0" />
+      </radialGradient>
+    </>
+  )
+}
+
+function TreeBody({ prefix }: { prefix: string }) {
+  return (
+    <>
+      <ellipse cx="34" cy="83" rx="29" ry="11" fill={`url(#${prefix}-glow)`} />
+      <path
+        d="M9 87 C18 82, 50 82, 59 87 C52 91, 16 91, 9 87 Z"
+        fill="rgba(226, 238, 255, 0.22)"
+      />
+      <rect x="30.5" y="76" width="7" height="10" rx="1.6" fill="#6d3e20" />
+      <path d="M34 52 L11 78 C20 81, 48 81, 57 78 Z" fill={`url(#${prefix}-pine)`} />
+      <path d="M34 39 L14.5 66 C23 68.5, 45 68.5, 53.5 66 Z" fill={`url(#${prefix}-pine)`} />
+      <path d="M34 27 L18.5 53 C25.5 55.2, 42.5 55.2, 49.5 53 Z" fill={`url(#${prefix}-pine)`} />
+      <path d="M34 15.5 L23 39 C28 40.8, 40 40.8, 45 39 Z" fill={`url(#${prefix}-pine)`} />
+      <path
+        d="M34 15.5 L23 39 M34 27 L18.5 53 M34 39 L14.5 66 M34 52 L11 78"
+        stroke={`url(#${prefix}-pine-hi)`}
+        strokeWidth="1.4"
+        strokeLinecap="round"
+      />
+      <path
+        d="M12.5 77.2 Q20 79.4 26 78.6 M43 78.8 Q50 79.4 55.5 77.2 M16 65.4 Q22 67 27 66.4 M42 66.6 Q47 67.2 52 65.4 M20 52.4 Q25 53.8 29 53.2 M40 53.4 Q44 53.8 48 52.4"
+        stroke="rgba(235, 246, 255, 0.42)"
+        strokeWidth="1.15"
+        strokeLinecap="round"
+      />
+      <path
+        d="M25 35 Q34 40 43 35.5 M20.5 47.5 Q34 53.5 47.5 48 M16.5 60 Q34 67 51.5 60.5 M13.5 72 Q34 79.5 54.5 72.5"
+        stroke="rgba(253, 224, 118, 0.55)"
+        strokeWidth="1.05"
+        strokeLinecap="round"
+      />
+      {TREE_BULBS.map((b, i) => (
+        <g key={i} className="winter-bulb" style={{ animationDelay: `${b.d}s` }}>
+          <circle cx={b.cx} cy={b.cy} r="4.6" fill={b.c} opacity="0.28" />
+          <circle cx={b.cx} cy={b.cy} r="2.0" fill={b.c} />
+          <circle cx={b.cx - 0.4} cy={b.cy - 0.5} r="0.65" fill="#ffffff" opacity="0.9" />
+        </g>
+      ))}
+      <g>
+        <rect x="19" y="79" width="8.5" height="7.5" rx="1.2" fill="#e11d38" />
+        <rect x="22.6" y="79" width="1.4" height="7.5" fill="#fde047" />
+        <rect x="19" y="82.1" width="8.5" height="1.3" fill="#fde047" />
+        <rect x="40.5" y="80" width="7.8" height="6.8" rx="1.2" fill="#2563eb" />
+        <rect x="43.8" y="80" width="1.3" height="6.8" fill="#ffd859" />
+        <rect x="40.5" y="82.8" width="7.8" height="1.2" fill="#ffd859" />
+      </g>
+      <g className="winter-star">
+        <circle cx="34" cy="13.5" r="10.5" fill={`url(#${prefix}-star-halo)`} />
+        <path
+          d="M34 7.2 L35.6 11.4 L40.1 11.6 L36.6 14.3 L37.8 18.6 L34 16.1 L30.2 18.6 L31.4 14.3 L27.9 11.6 L32.4 11.4 Z"
+          fill="#ffe885"
+        />
+        <circle cx="34" cy="13.5" r="1.4" fill="#ffffff" />
+      </g>
+    </>
+  )
+}
+
+function CornerTree({ onSummon }: { onSummon: () => void }) {
   return (
     <button
       type="button"
-      className={`winter-corner-tree no-drag${paused ? " is-paused" : ""}`}
+      className="winter-corner-tree no-drag"
       onClick={onSummon}
       aria-label={t("Запустити оленів Санти")}
       title={t("Натисніть — запустити оленів Санти")}
@@ -700,107 +784,15 @@ function CornerTree({ onSummon, paused }: { onSummon: () => void; paused: boolea
         aria-hidden="true"
       >
         <defs>
-          <radialGradient id="ct-glow" cx="50%" cy="68%" r="50%">
-            <stop offset="0%" stopColor="#ffcb5c" stopOpacity="0.28" />
-            <stop offset="65%" stopColor="#16a34a" stopOpacity="0.1" />
-            <stop offset="100%" stopColor="#000000" stopOpacity="0" />
-          </radialGradient>
-          <linearGradient id="ct-pine" x1="34" y1="14" x2="34" y2="82" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#1fa660" />
-            <stop offset="48%" stopColor="#0e7241" />
-            <stop offset="100%" stopColor="#063e24" />
-          </linearGradient>
-          <linearGradient id="ct-pine-hi" x1="20" y1="20" x2="48" y2="78" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#34d399" stopOpacity="0.34" />
-            <stop offset="100%" stopColor="#064e3b" stopOpacity="0" />
-          </linearGradient>
-          <radialGradient id="ct-star-halo" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="#fff4b8" stopOpacity="0.95" />
-            <stop offset="40%" stopColor="#fbbf24" stopOpacity="0.45" />
-            <stop offset="100%" stopColor="#fbbf24" stopOpacity="0" />
-          </radialGradient>
+          <TreeDefs prefix="ct" />
         </defs>
-
-        <ellipse cx="34" cy="83" rx="29" ry="11" fill="url(#ct-glow)" />
-        <path
-          d="M9 87 C18 82, 50 82, 59 87 C52 91, 16 91, 9 87 Z"
-          fill="rgba(226, 238, 255, 0.22)"
-        />
-        <rect x="30.5" y="76" width="7" height="10" rx="1.6" fill="#6d3e20" />
-        <path d="M34 52 L11 78 C20 81, 48 81, 57 78 Z" fill="url(#ct-pine)" />
-        <path d="M34 39 L14.5 66 C23 68.5, 45 68.5, 53.5 66 Z" fill="url(#ct-pine)" />
-        <path d="M34 27 L18.5 53 C25.5 55.2, 42.5 55.2, 49.5 53 Z" fill="url(#ct-pine)" />
-        <path d="M34 15.5 L23 39 C28 40.8, 40 40.8, 45 39 Z" fill="url(#ct-pine)" />
-        <path
-          d="M34 15.5 L23 39 M34 27 L18.5 53 M34 39 L14.5 66 M34 52 L11 78"
-          stroke="url(#ct-pine-hi)"
-          strokeWidth="1.4"
-          strokeLinecap="round"
-        />
-        <path
-          d="M12.5 77.2 Q20 79.4 26 78.6 M43 78.8 Q50 79.4 55.5 77.2 M16 65.4 Q22 67 27 66.4 M42 66.6 Q47 67.2 52 65.4 M20 52.4 Q25 53.8 29 53.2 M40 53.4 Q44 53.8 48 52.4"
-          stroke="rgba(235, 246, 255, 0.42)"
-          strokeWidth="1.15"
-          strokeLinecap="round"
-        />
-        <path
-          d="M25 35 Q34 40 43 35.5 M20.5 47.5 Q34 53.5 47.5 48 M16.5 60 Q34 67 51.5 60.5 M13.5 72 Q34 79.5 54.5 72.5"
-          stroke="rgba(253, 224, 118, 0.55)"
-          strokeWidth="1.05"
-          strokeLinecap="round"
-        />
-        {bulbs.map((b, i) => (
-          <g key={i} className="winter-bulb" style={{ animationDelay: `${b.d}s` }}>
-            <circle cx={b.cx} cy={b.cy} r="4.6" fill={b.c} opacity="0.28" />
-            <circle cx={b.cx} cy={b.cy} r="2.0" fill={b.c} />
-            <circle cx={b.cx - 0.4} cy={b.cy - 0.5} r="0.65" fill="#ffffff" opacity="0.9" />
-          </g>
-        ))}
-        <g>
-          <rect x="19" y="79" width="8.5" height="7.5" rx="1.2" fill="#e11d38" />
-          <rect x="22.6" y="79" width="1.4" height="7.5" fill="#fde047" />
-          <rect x="19" y="82.1" width="8.5" height="1.3" fill="#fde047" />
-          <rect x="40.5" y="80" width="7.8" height="6.8" rx="1.2" fill="#2563eb" />
-          <rect x="43.8" y="80" width="1.3" height="6.8" fill="#ffd859" />
-          <rect x="40.5" y="82.8" width="7.8" height="1.2" fill="#ffd859" />
-        </g>
-        <g className="winter-star">
-          <circle cx="34" cy="13.5" r="10.5" fill="url(#ct-star-halo)" />
-          <path
-            d="M34 7.2 L35.6 11.4 L40.1 11.6 L36.6 14.3 L37.8 18.6 L34 16.1 L30.2 18.6 L31.4 14.3 L27.9 11.6 L32.4 11.4 Z"
-            fill="#ffe885"
-          />
-          <circle cx="34" cy="13.5" r="1.4" fill="#ffffff" />
-        </g>
+        <TreeBody prefix="ct" />
       </svg>
     </button>
   )
 }
 
 export function EmptyWinterScene() {
-  const lights: { cx: number; cy: number; c: string; d: number }[] = [
-    { cx: 400, cy: 146, c: "#ffd859", d: 0.0 },
-    { cx: 382, cy: 180, c: "#ff2e4d", d: 0.7 },
-    { cx: 419, cy: 184, c: "#38bdf8", d: 1.4 },
-    { cx: 364, cy: 222, c: "#22e57b", d: 0.3 },
-    { cx: 398, cy: 228, c: "#ffd859", d: 1.8 },
-    { cx: 435, cy: 223, c: "#ff2e4d", d: 1.0 },
-    { cx: 345, cy: 268, c: "#38bdf8", d: 2.1 },
-    { cx: 382, cy: 274, c: "#ff2e4d", d: 0.5 },
-    { cx: 418, cy: 275, c: "#ffd859", d: 1.5 },
-    { cx: 454, cy: 269, c: "#22e57b", d: 0.9 },
-    { cx: 326, cy: 318, c: "#ffd859", d: 1.3 },
-    { cx: 366, cy: 324, c: "#22e57b", d: 2.4 },
-    { cx: 404, cy: 326, c: "#ff2e4d", d: 0.4 },
-    { cx: 441, cy: 323, c: "#38bdf8", d: 1.7 },
-    { cx: 474, cy: 317, c: "#ffd859", d: 0.8 },
-    { cx: 308, cy: 368, c: "#ff2e4d", d: 1.9 },
-    { cx: 350, cy: 374, c: "#ffd859", d: 0.2 },
-    { cx: 394, cy: 376, c: "#38bdf8", d: 1.1 },
-    { cx: 438, cy: 374, c: "#22e57b", d: 2.2 },
-    { cx: 486, cy: 367, c: "#ff2e4d", d: 0.6 },
-  ]
-
   const stars: [number, number, number, number][] = [
     [130, 88, 1.5, 0.2],
     [225, 58, 1.1, 1.4],
@@ -824,21 +816,17 @@ export function EmptyWinterScene() {
         xmlns="http://www.w3.org/2000/svg"
       >
         <defs>
+          <TreeDefs prefix="hero" />
           <radialGradient id="es-moon-glow" cx="50%" cy="50%" r="50%">
             <stop offset="0%" stopColor="#fde68a" stopOpacity="0.22" />
             <stop offset="45%" stopColor="#93c5fd" stopOpacity="0.08" />
             <stop offset="100%" stopColor="#000000" stopOpacity="0" />
           </radialGradient>
           <radialGradient id="es-tree-aura" cx="50%" cy="52%" r="50%">
-            <stop offset="0%" stopColor="#10b981" stopOpacity="0.14" />
-            <stop offset="45%" stopColor="#fbbf24" stopOpacity="0.07" />
+            <stop offset="0%" stopColor="#10b981" stopOpacity="0.16" />
+            <stop offset="45%" stopColor="#fbbf24" stopOpacity="0.08" />
             <stop offset="100%" stopColor="#000000" stopOpacity="0" />
           </radialGradient>
-          <linearGradient id="es-tree-fill" x1="400" y1="100" x2="400" y2="418" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#135c3c" stopOpacity="0.58" />
-            <stop offset="55%" stopColor="#0a3826" stopOpacity="0.52" />
-            <stop offset="100%" stopColor="#051c16" stopOpacity="0.62" />
-          </linearGradient>
           <linearGradient id="es-hill-far" x1="400" y1="360" x2="400" y2="500" gradientUnits="userSpaceOnUse">
             <stop offset="0%" stopColor="#17233a" stopOpacity="0.45" />
             <stop offset="100%" stopColor="#090d18" stopOpacity="0.82" />
@@ -847,11 +835,6 @@ export function EmptyWinterScene() {
             <stop offset="0%" stopColor="#1e2c44" stopOpacity="0.34" />
             <stop offset="100%" stopColor="#070910" stopOpacity="0.88" />
           </linearGradient>
-          <radialGradient id="es-star-top" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="#fff5bd" stopOpacity="0.95" />
-            <stop offset="38%" stopColor="#fbbf24" stopOpacity="0.38" />
-            <stop offset="100%" stopColor="#fbbf24" stopOpacity="0" />
-          </radialGradient>
         </defs>
 
         {stars.map(([x, y, r, d], i) => (
@@ -875,7 +858,7 @@ export function EmptyWinterScene() {
           />
         </g>
 
-        <ellipse cx="400" cy="285" rx="220" ry="185" fill="url(#es-tree-aura)" />
+        <ellipse cx="400" cy="272" rx="220" ry="185" fill="url(#es-tree-aura)" />
         <path
           d="M0 445 Q130 398 265 422 T535 418 T800 440 L800 500 L0 500 Z"
           fill="url(#es-hill-far)"
@@ -889,49 +872,6 @@ export function EmptyWinterScene() {
           <path d="M718 418 L698 456 L738 456 Z" />
         </g>
 
-        <rect x="389" y="400" width="22" height="32" rx="3" fill="#2c1c14" opacity="0.72" />
-        <path d="M400 282 L274 408 C322 420, 478 420, 526 408 Z" fill="url(#es-tree-fill)" />
-        <path d="M400 222 L296 346 C340 358, 460 358, 504 346 Z" fill="url(#es-tree-fill)" />
-        <path d="M400 166 L322 282 C356 292, 444 292, 478 282 Z" fill="url(#es-tree-fill)" />
-        <path d="M400 112 L348 214 C372 222, 428 222, 452 214 Z" fill="url(#es-tree-fill)" />
-
-        <path
-          d="M400 112 L348 214 M400 166 L322 282 M400 222 L296 346 M400 282 L274 408"
-          stroke="rgba(186, 230, 253, 0.24)"
-          strokeWidth="1.5"
-          strokeLinecap="round"
-        />
-        <path
-          d="M400 112 L452 214 M400 166 L478 282 M400 222 L504 346 M400 282 L526 408"
-          stroke="rgba(254, 240, 178, 0.16)"
-          strokeWidth="1.2"
-          strokeLinecap="round"
-        />
-        <path
-          d="M358 190 Q400 212 442 192 M334 252 Q400 280 466 254 M310 314 Q400 348 490 316 M288 372 Q400 410 512 374"
-          stroke="rgba(253, 224, 118, 0.26)"
-          strokeWidth="1.35"
-          strokeLinecap="round"
-        />
-
-        {lights.map((b, i) => (
-          <g key={i} className="winter-bulb" style={{ animationDelay: `${b.d}s` }}>
-            <circle cx={b.cx} cy={b.cy} r="9.5" fill={b.c} opacity="0.16" />
-            <circle cx={b.cx} cy={b.cy} r="2.6" fill={b.c} opacity="0.86" />
-            <circle cx={b.cx - 0.6} cy={b.cy - 0.6} r="0.85" fill="#ffffff" opacity="0.85" />
-          </g>
-        ))}
-
-        <g className="winter-star">
-          <circle cx="400" cy="104" r="28" fill="url(#es-star-top)" />
-          <path
-            d="M400 88 L404.2 98.8 L415.8 99.4 L406.8 106.6 L409.8 117.6 L400 111.2 L390.2 117.6 L393.2 106.6 L384.2 99.4 L395.8 98.8 Z"
-            fill="#ffe57f"
-            opacity="0.92"
-          />
-          <circle cx="400" cy="104" r="2.6" fill="#ffffff" />
-        </g>
-
         <path
           d="M0 460 Q210 426 400 442 T800 456 L800 500 L0 500 Z"
           fill="url(#es-hill-near)"
@@ -941,6 +881,10 @@ export function EmptyWinterScene() {
           stroke="rgba(219, 234, 254, 0.16)"
           strokeWidth="1.2"
         />
+
+        <g transform="translate(262 56) scale(4.06)" opacity="0.86">
+          <TreeBody prefix="hero" />
+        </g>
       </svg>
     </div>
   )
@@ -948,19 +892,15 @@ export function EmptyWinterScene() {
 
 export default function WinterSky({
   enabled,
-  paused = false,
   summon,
   onSummon,
 }: {
   enabled: boolean
-  paused?: boolean
   summon: number
   onSummon: () => void
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const summonRef = useRef(summon)
-  const pausedRef = useRef(paused)
-  pausedRef.current = paused
 
   useEffect(() => {
     if (!enabled) return
@@ -1020,7 +960,7 @@ export default function WinterSky({
       } else if (flakes.length > want + 15) {
         flakes.length = want
       }
-      if (reduced || pausedRef.current || !focused) renderStatic()
+      if (reduced || !focused) renderStatic()
     }
 
     resize()
@@ -1082,7 +1022,7 @@ export default function WinterSky({
     let elapsed = 0
     let last = performance.now()
 
-    const shouldRun = () => !document.hidden && focused && !pausedRef.current
+    const shouldRun = () => !document.hidden && focused
 
     const stopLoop = () => {
       if (raf) {
@@ -1407,7 +1347,6 @@ export default function WinterSky({
     window.addEventListener("focus", onFocus)
     document.addEventListener("visibilitychange", onVisibility)
     window.addEventListener("mt:summon-reindeer", onSummonEvent)
-    window.addEventListener("mt:winter-sync", syncLoop)
 
     if (shouldRun()) {
       startLoop()
@@ -1424,14 +1363,9 @@ export default function WinterSky({
       window.removeEventListener("focus", onFocus)
       document.removeEventListener("visibilitychange", onVisibility)
       window.removeEventListener("mt:summon-reindeer", onSummonEvent)
-      window.removeEventListener("mt:winter-sync", syncLoop)
       ctx.clearRect(0, 0, w, h)
     }
   }, [enabled])
-
-  useEffect(() => {
-    if (enabled) window.dispatchEvent(new CustomEvent("mt:winter-sync"))
-  }, [paused, enabled])
 
   useEffect(() => {
     if (summon !== summonRef.current) {
@@ -1444,7 +1378,7 @@ export default function WinterSky({
   return (
     <>
       <canvas ref={canvasRef} className="winter-sky winter-sky-bg" aria-hidden="true" />
-      <CornerTree onSummon={onSummon} paused={paused} />
+      <CornerTree onSummon={onSummon} />
     </>
   )
 }

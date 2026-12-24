@@ -4570,9 +4570,8 @@ html.design #root {
 .winter-corner-tree:active {
   transform: scale(0.97);
 }
-.winter-corner-tree.is-paused .winter-bulb,
-.winter-corner-tree.is-paused .winter-star {
-  animation-play-state: paused;
+.app-root:has(.winter-empty-scene) .winter-corner-tree {
+  display: none;
 }
 .winter-empty-wrap {
   position: relative;
