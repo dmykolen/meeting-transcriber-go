@@ -859,7 +859,7 @@ function NameProject({
   onDone: (name: string) => void
 }) {
   return (
-    <div className="absolute inset-x-0 bottom-[calc(var(--spacing-dock)+1.25rem)] z-40 flex justify-center">
+    <div className="project-dock-input absolute inset-x-0 bottom-[calc(var(--spacing-dock)+1.25rem)] z-40 flex justify-center">
       <input
         autoFocus
         value={value}

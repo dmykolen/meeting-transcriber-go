@@ -3520,6 +3520,13 @@ html.strip-window body {
   justify-content: center;
   pointer-events: none;
 }
+.workspace-shell:has(.workspace-split:not(.one-pane)) .project-dock,
+.workspace-shell:has(.workspace-split:not(.one-pane)) .project-dock-input {
+  left: 238px;
+}
+.workspace-shell:has(.workspace-split:not(.one-pane)) .timeline-reveal.reveal-trigger {
+  left: calc(50% + 119px);
+}
 .dock {
   position: relative;
   display: flex;
