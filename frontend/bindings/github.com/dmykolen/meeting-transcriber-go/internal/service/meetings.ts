@@ -387,6 +387,10 @@ export function People(): $CancellablePromise<store$0.Person[]> {
     });
 }
 
+export function PinGroup(id: number, pinned: boolean): $CancellablePromise<void> {
+    return $Call.ByID(3038181226, id, pinned);
+}
+
 /**
  * PinItem is a person editing a line of the project document; from then on the
  * model may close it but never reword it.
@@ -572,6 +576,10 @@ export function SearchKnowledge(query: string, semantic: boolean): $CancellableP
     return $Call.ByID(4128673916, query, semantic).then(($result: any) => {
         return $$createType40($result);
     });
+}
+
+export function SetItemsState(group: number, ids: number[], state: string): $CancellablePromise<void> {
+    return $Call.ByID(929462213, group, ids, state);
 }
 
 export function Settings(): $CancellablePromise<$models.Settings> {

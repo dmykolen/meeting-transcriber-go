@@ -429,6 +429,7 @@ export class Group {
      * empty means derived from the name
      */
     "colour": string;
+    "pinned": boolean;
 
     /** Creates a new Group instance. */
     constructor($$source: Partial<Group> = {}) {
@@ -443,6 +444,9 @@ export class Group {
         }
         if (!("colour" in $$source)) {
             this["colour"] = "";
+        }
+        if (!("pinned" in $$source)) {
+            this["pinned"] = false;
         }
 
         Object.assign(this, $$source);
@@ -1065,6 +1069,72 @@ export class Source {
     }
 }
 
+export class Portrait {
+    "about": string;
+    "built": string[];
+    "building": string[];
+    "reworked": string[];
+
+    constructor($$source: Partial<Portrait> = {}) {
+        if (!("about" in $$source)) {
+            this["about"] = "";
+        }
+        if (!("built" in $$source)) {
+            this["built"] = [];
+        }
+        if (!("building" in $$source)) {
+            this["building"] = [];
+        }
+        if (!("reworked" in $$source)) {
+            this["reworked"] = [];
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    static createFrom($$source: any = {}): Portrait {
+        const $$createField1_0 = $$createType6;
+        const $$createField2_0 = $$createType6;
+        const $$createField3_0 = $$createType6;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("built" in $$parsedSource) {
+            $$parsedSource["built"] = $$createField1_0($$parsedSource["built"]);
+        }
+        if ("building" in $$parsedSource) {
+            $$parsedSource["building"] = $$createField2_0($$parsedSource["building"]);
+        }
+        if ("reworked" in $$parsedSource) {
+            $$parsedSource["reworked"] = $$createField3_0($$parsedSource["reworked"]);
+        }
+        return new Portrait($$parsedSource as Partial<Portrait>);
+    }
+}
+
+export class Step {
+    "recording": number;
+    "when": string;
+    "note": string;
+
+    constructor($$source: Partial<Step> = {}) {
+        if (!("recording" in $$source)) {
+            this["recording"] = 0;
+        }
+        if (!("when" in $$source)) {
+            this["when"] = "0001-01-01T00:00:00.000Z";
+        }
+        if (!("note" in $$source)) {
+            this["note"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    static createFrom($$source: any = {}): Step {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new Step($$parsedSource as Partial<Step>);
+    }
+}
+
 /**
  * Standing is the mechanical project rollup built from stored meetings.
  */
@@ -1095,6 +1165,9 @@ export class Standing {
      * before pictures existed, until it is rebuilt.
      */
     "brief": Brief | null;
+    "portrait": Portrait | null;
+    "steps": Step[];
+    "seen": number[];
 
     /**
      * What the meetings were about, by how many of them said it.
@@ -1147,6 +1220,15 @@ export class Standing {
         if (!("brief" in $$source)) {
             this["brief"] = null;
         }
+        if (!("portrait" in $$source)) {
+            this["portrait"] = null;
+        }
+        if (!("steps" in $$source)) {
+            this["steps"] = [];
+        }
+        if (!("seen" in $$source)) {
+            this["seen"] = [];
+        }
         if (!("topics" in $$source)) {
             this["topics"] = [];
         }
@@ -1166,8 +1248,11 @@ export class Standing {
         const $$createField6_0 = $$createType28;
         const $$createField7_0 = $$createType30;
         const $$createField12_0 = $$createType32;
-        const $$createField13_0 = $$createType34;
-        const $$createField14_0 = $$createType36;
+        const $$createField13_0 = $$createType42;
+        const $$createField14_0 = $$createType44;
+        const $$createField15_0 = $$createType6;
+        const $$createField16_0 = $$createType34;
+        const $$createField17_0 = $$createType36;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("work" in $$parsedSource) {
             $$parsedSource["work"] = $$createField4_0($$parsedSource["work"]);
@@ -1184,11 +1269,20 @@ export class Standing {
         if ("brief" in $$parsedSource) {
             $$parsedSource["brief"] = $$createField12_0($$parsedSource["brief"]);
         }
+        if ("portrait" in $$parsedSource) {
+            $$parsedSource["portrait"] = $$createField13_0($$parsedSource["portrait"]);
+        }
+        if ("steps" in $$parsedSource) {
+            $$parsedSource["steps"] = $$createField14_0($$parsedSource["steps"]);
+        }
+        if ("seen" in $$parsedSource) {
+            $$parsedSource["seen"] = $$createField15_0($$parsedSource["seen"]);
+        }
         if ("topics" in $$parsedSource) {
-            $$parsedSource["topics"] = $$createField13_0($$parsedSource["topics"]);
+            $$parsedSource["topics"] = $$createField16_0($$parsedSource["topics"]);
         }
         if ("links" in $$parsedSource) {
-            $$parsedSource["links"] = $$createField14_0($$parsedSource["links"]);
+            $$parsedSource["links"] = $$createField17_0($$parsedSource["links"]);
         }
         return new Standing($$parsedSource as Partial<Standing>);
     }
@@ -1715,3 +1809,7 @@ const $$createType37 = Chapter.createFrom;
 const $$createType38 = $Create.Array($$createType37);
 const $$createType39 = Action.createFrom;
 const $$createType40 = $Create.Array($$createType39);
+const $$createType41 = Portrait.createFrom;
+const $$createType42 = $Create.Nullable($$createType41);
+const $$createType43 = Step.createFrom;
+const $$createType44 = $Create.Array($$createType43);

@@ -8,14 +8,25 @@ import (
 )
 
 func TestHeldShowsOpenLinesByStreamAndOnlyCountsTheRest(t *testing.T) {
-	got := Held("Де ми", []Line{
+	got := Held("Де ми", &Portrait{
+		About:    "Платформа аналітики замовлень.",
+		Built:    []string{"Інтеграція з CRM"},
+		Building: []string{"Рольова модель"},
+		Reworked: []string{"Публічний доступ -> лише VPN"},
+	}, []Line{
 		{ID: 1, Kind: "work", Stream: "Ролі", Text: "Зробити схему", Owner: "Marta", State: "open", Times: 2},
 		{ID: 2, Kind: "work", Stream: "Ролі", Text: "Вже зроблено", State: "done"},
 		{ID: 3, Kind: "decision", Stream: "Безпека", Text: "Лише VPN", State: "standing", Last: 4},
 		{ID: 4, Kind: "decision", Stream: "Безпека", Text: "Скасовано", State: "overturned"},
 	})
-	for _, want := range []string{`streams: Безпека; Ролі`, `stream "Ролі" (1 open)`, "#1 work [open] Зробити схему — Marta (mentioned 2 times)",
-		"#3 decision [standing] Лише VPN (last touched meeting 4)", "(2 finished or replaced lines are not shown)", "status: Де ми"} {
+	for _, want := range []string{
+		"about:\nПлатформа аналітики замовлень.",
+		"built:\n- Інтеграція з CRM",
+		"building:\n- Рольова модель",
+		"reworked:\n- Публічний доступ -> лише VPN",
+		`streams: Безпека; Ролі`, `stream "Ролі" (1 open)`, "#1 work [open] Зробити схему — Marta (mentioned 2 times)",
+		"#3 decision [standing] Лише VPN (last touched meeting 4)", "(2 finished or replaced lines are not shown)", "status: Де ми",
+	} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("missing %q in:\n%s", want, got)
 		}
@@ -23,8 +34,8 @@ func TestHeldShowsOpenLinesByStreamAndOnlyCountsTheRest(t *testing.T) {
 	if strings.Contains(got, "Вже зроблено") || strings.Contains(got, "Скасовано") {
 		t.Fatalf("a finished line was shown:\n%s", got)
 	}
-	if Held("x", []Line{{ID: 1, State: "done"}}) != "" {
-		t.Fatal("a document with nothing open should render as empty, so the first meeting says so")
+	if Held("x", nil, []Line{{ID: 1, State: "done"}}) != "" {
+		t.Fatal("a document with nothing open and no portrait should render as empty, so the first meeting says so")
 	}
 }
 

@@ -26,6 +26,9 @@ type Standing struct {
 	// The picture the model wrote from the document; nil for a document made
 	// before pictures existed, until it is rebuilt.
 	Brief *Brief `json:"brief"`
+	Portrait *Portrait `json:"portrait"`
+	Steps []Step `json:"steps"`
+	Seen []int64 `json:"seen"`
 	// What the meetings were about, by how many of them said it.
 	Topics []Topic `json:"topics"`
 	// Which of those topics shared meetings, strongest first.
@@ -78,7 +81,7 @@ func (d *DB) Standing(group int64) (*Standing, error) {
 	if err != nil {
 		return nil, err
 	}
-	out := &Standing{Work: []Thread{}, Decisions: []Thread{}, Questions: []Thread{}, People: []Face{}, Topics: []Topic{}, Links: []TopicLink{}}
+	out := &Standing{Work: []Thread{}, Decisions: []Thread{}, Questions: []Thread{}, People: []Face{}, Steps: []Step{}, Seen: []int64{}, Topics: []Topic{}, Links: []TopicLink{}}
 	work, decided, asked := folder{}, folder{}, folder{}
 	topics := map[string]*Topic{}
 	spellings := map[string]map[string]int{}
@@ -195,6 +198,13 @@ func (d *DB) Standing(group int64) (*Standing, error) {
 		}
 	}
 	out.Brief = kept.Brief
+	out.Portrait = kept.Portrait
+	if len(kept.Steps) > 0 {
+		out.Steps = kept.Steps
+	}
+	if len(kept.Seen) > 0 {
+		out.Seen = kept.Seen
+	}
 	out.Work = threads(kept.Work)
 	out.Decisions = threads(kept.Decisions)
 	out.Questions = threads(kept.Questions)
@@ -207,7 +217,7 @@ func threads(items []Item) []Thread {
 	for _, it := range items {
 		out = append(out, Thread{
 			Item: it.ID, Stream: it.Stream, Text: it.Text, Owner: it.Owner, Due: it.Due,
-			Done:  it.State == "done" || it.State == "answered" || it.State == "overturned",
+			Done:  it.State == "done" || it.State == "dropped" || it.State == "answered" || it.State == "overturned",
 			State: it.State, By: it.By, Pinned: it.Pinned,
 			Times: it.Times, From: it.From, Index: -1, When: it.When,
 		})

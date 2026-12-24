@@ -41,6 +41,7 @@ import Sorter from "../components/Sorter"
 import Unwritten from "../components/Unwritten"
 import Transcript from "./Transcript"
 import Project from "./Project"
+import { EmptyWinterScene } from "../components/WinterSky"
 import { t } from "../i18n"
 
 const day = (iso: string) => iso.slice(0, 10)
@@ -64,6 +65,7 @@ export default function Workspace({
   pickAt,
   onReturn,
   returnLabel,
+  winter,
 }: {
   pickAt?: number
   onReturn?: () => void
@@ -73,6 +75,7 @@ export default function Workspace({
   /** Held above, so the palette in the title bar can open a project too. */
   project: number | null
   onProject: (id: number | null) => void
+  winter?: boolean
 }) {
   const narrow = useNarrow(1049)
   const [listOpen, setListOpen] = useState(false)
@@ -473,7 +476,7 @@ export default function Workspace({
               }}
             />
           ) : (
-            <Empty tools={tools} />
+            <Empty tools={tools} winter={winter} />
           )}
         </motion.div>
       </div>
@@ -499,6 +502,14 @@ export default function Workspace({
         onPick={(id) => {
           onProject(id)
           setOpen(null)
+        }}
+        onPin={async (id, pinned) => {
+          try {
+            await Api.PinGroup(id, pinned)
+            load()
+          } catch (e) {
+            setProblem(why(e))
+          }
         }}
         onNew={() => setNaming(true)}
       />
@@ -699,14 +710,15 @@ function Row({
   const filed = groups.find((g) => g.id === recording.group)
   const offered = groups.find((g) => g.id === picked(recording))
   const Kind = recording.kind === "note" ? Mic : FileAudio
+  const [filingOpen, setFilingOpen] = useState(false)
 
   return (
-    <MeetingPeek recording={recording} onOpen={onOpen} disabled={on || binned}>
+    <MeetingPeek recording={recording} onOpen={onOpen} disabled={on || binned || filingOpen}>
       <div
         onPointerDown={(e) =>
           !busy &&
           !binned &&
-          !(e.target as HTMLElement).closest("[popover], [data-row-action]") &&
+          !(e.target as HTMLElement).closest("[data-filing-menu], [popover], [data-row-action]") &&
           onLift(e)
         }
         data-rec={recording.id}
@@ -786,8 +798,19 @@ function Row({
               <Undo2 size={14} />
             </button>
           ) : (
-            <span className="row-tools pointer-events-none flex items-center rounded-md p-0.5 opacity-0 transition-opacity duration-150 group-focus-within:pointer-events-auto group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100">
-              <Filing recording={recording} groups={groups} onFile={onFile} />
+            <span
+              className={`row-tools flex items-center rounded-md p-0.5 transition-opacity duration-150 ${
+                filingOpen
+                  ? "pointer-events-auto opacity-100"
+                  : "pointer-events-none opacity-0 group-focus-within:pointer-events-auto group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100"
+              }`}
+            >
+              <Filing
+                recording={recording}
+                groups={groups}
+                onFile={onFile}
+                onOpenChange={setFilingOpen}
+              />
             </span>
           )}
         </span>
@@ -836,7 +859,7 @@ function NameProject({
   onDone: (name: string) => void
 }) {
   return (
-    <div className="absolute inset-x-0 bottom-[calc(var(--spacing-dock)+1.25rem)] z-40 flex justify-center">
+    <div className="project-dock-input absolute inset-x-0 bottom-[calc(var(--spacing-dock)+1.25rem)] z-40 flex justify-center">
       <input
         autoFocus
         value={value}
@@ -853,16 +876,19 @@ function NameProject({
   )
 }
 
-function Empty({ tools }: { tools: (Act | false)[] }) {
+function Empty({ tools, winter }: { tools: (Act | false)[]; winter?: boolean }) {
   return (
     <div className="flex h-full flex-col">
       <header className="reader-toolbar">
         <span className="toolbar-spacer" />
         <Tools acts={tools} />
       </header>
-      <div className="grid flex-1 place-content-center gap-2 px-8 text-center text-[11.5px] leading-relaxed text-faint">
-        <p>{t("Оберіть запис ліворуч, щоб прочитати його.")}</p>
-        <p>{t("Проєкт унизу — щоб побачити, як він стоїть.")}</p>
+      <div className="winter-empty-wrap grid flex-1 place-content-center px-8 text-center text-[11.5px] leading-relaxed text-faint">
+        {winter && <EmptyWinterScene />}
+        <div className={winter ? "winter-empty-copy grid gap-2" : "grid gap-2"}>
+          <p>{t("Оберіть запис ліворуч, щоб прочитати його.")}</p>
+          <p>{t("Проєкт унизу — щоб побачити, як він стоїть.")}</p>
+        </div>
       </div>
     </div>
   )

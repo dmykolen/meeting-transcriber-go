@@ -1,19 +1,15 @@
-/** Stable, saturated defaults for people and projects. Explicit user colours
- * remain untouched; collisions within a meeting use the next free hue. */
-const WHEEL = [
-  [60, 78], // gold
-  [245, 58], // deep blue
-  [170, 78], // mint
-  [275, 58], // deep periwinkle
-  [130, 78], // green
-  [60, 58], // bronze
-  [245, 78], // blue
-  [130, 58], // deep green
-  [275, 78], // periwinkle
-  [170, 58], // deep mint
+const WHEEL: readonly [hue: number, light: number, chroma: number][] = [
+  [28, 63, 0.24],
+  [56, 73, 0.2],
+  [142, 70, 0.24],
+  [168, 65, 0.19],
+  [232, 62, 0.23],
+  [262, 55, 0.26],
+  [304, 59, 0.27],
+  [342, 62, 0.25],
+  [84, 77, 0.19],
+  [12, 57, 0.24],
 ]
-
-const CHROMA = 0.23
 
 /**
  * tone is the colour a name always has.
@@ -28,13 +24,13 @@ export function tone(name: string): string {
     hash ^= name.charCodeAt(i)
     hash = Math.imul(hash, 0x01000193) >>> 0
   }
-  const [hue, light] = WHEEL[hash % WHEEL.length]
-  return `oklch(${light}% ${CHROMA} ${hue})`
+  const [hue, light, chroma] = WHEEL[hash % WHEEL.length]
+  return `oklch(${light}% ${chroma} ${hue})`
 }
 
 /** The wheel as pickable swatches, for the one place somebody overrules it. */
 export const SWATCHES = WHEEL.map(
-  ([hue, light]) => `oklch(${light}% ${CHROMA} ${hue})`,
+  ([hue, light, chroma]) => `oklch(${light}% ${chroma} ${hue})`,
 )
 
 /** The hue behind a swatch, which is the part the eye actually separates. */
@@ -90,14 +86,11 @@ export function hex(colour: string): string {
 export const wash = (colour: string, percent = 14) =>
   `color-mix(in oklch, ${colour} ${percent}%, transparent)`
 
-/**
- * Text that stays readable on a tile of any of these.
- *
- * The dock painted every initial in --color-ink, which is right on a light
- * tile and unreadable on a dark one; half the wheel is now dark. Safari 26
- * works out which of black or white wins, so nothing here has to guess.
- */
-export const on = (colour: string) => `contrast-color(${colour})`
+export function on(colour: string): string {
+  const m = colour.match(/^oklch\(\s*([\d.]+)%/i)
+  if (m) return Number(m[1]) >= 69 ? "#090b12" : "#ffffff"
+  return `contrast-color(${colour})`
+}
 
 /**
  * Colours for a group of names that will be looked at together.

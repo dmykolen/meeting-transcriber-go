@@ -1,7 +1,9 @@
 import { useEffect, useState, lazy, Suspense } from "react"
 import { motion } from "motion/react"
+import { Snowflake } from "lucide-react"
 import { Status, type SetupState } from "./api"
 import Palette from "./components/Palette"
+import WinterSky from "./components/WinterSky"
 import Setup from "./screens/Setup"
 import Today from "./screens/Today"
 import Workspace from "./screens/Meetings"
@@ -15,6 +17,15 @@ import Jobs from "./components/Jobs"
 import { t, windows } from "./i18n"
 
 const SettingsScreen = lazy(() => import("./screens/Settings"))
+const winterKey = "mt.winter"
+
+function readWinter() {
+  try {
+    return localStorage.getItem(winterKey) !== "0"
+  } catch {
+    return true
+  }
+}
 
 export default function App() {
   const [setup, setSetup] = useState<SetupState | null>(null)
@@ -25,6 +36,8 @@ export default function App() {
   const [project, setProject] = useState<number | null>(null)
   /** A voice note to bring into view on the notes screen. */
   const [note, setNote] = useState<number | null>(null)
+  const [winter, setWinter] = useState(readWinter)
+  const [reindeerSummon, setReindeerSummon] = useState(0)
   const update = useUpdate()
 
   // Polled rather than pushed: one small object once a second, and an event
@@ -53,7 +66,7 @@ export default function App() {
   useEffect(() => {
     const light = (e: PointerEvent) => {
       const card = (e.target as Element).closest?.<HTMLElement>(
-        ".streams > article, .memo, .meeting-peek, .floating-audio",
+        ".streams > article, .portrait-card, .memo, .meeting-peek, .floating-audio",
       )
       const box = card?.getBoundingClientRect()
       if (!card || !box) return
@@ -110,8 +123,25 @@ export default function App() {
     setScreen("library")
   }
 
+  const toggleWinter = (e: React.MouseEvent<HTMLButtonElement>) => {
+    if (e.shiftKey && winter) {
+      setReindeerSummon((n) => n + 1)
+      return
+    }
+    const next = !winter
+    setWinter(next)
+    try {
+      localStorage.setItem(winterKey, next ? "1" : "0")
+    } catch {}
+  }
+
   return (
     <div className="app-root flex h-full flex-col">
+      <WinterSky
+        enabled={winter}
+        summon={reindeerSummon}
+        onSummon={() => setReindeerSummon((n) => n + 1)}
+      />
       {/* The title bar was forty-two pixels of nothing but the traffic lights.
           The one line that reaches anything in the app lives there now, which is
           how a command palette exists here without a panel thrown over the
@@ -131,7 +161,23 @@ export default function App() {
             setScreen(s)
           }}
         />
-        <Jobs onOpen={(id, isNote) => (isNote ? showNote(id) : show(id))} />
+        <div className="no-drag ml-auto flex items-center gap-2">
+          <Jobs onOpen={(id, isNote) => (isNote ? showNote(id) : show(id))} />
+          <button
+            type="button"
+            className="winter-toggle"
+            aria-pressed={winter}
+            aria-label={t("Зимовий настрій")}
+            title={
+              winter
+                ? t("Зимовий настрій · вимкнути (Shift+клік — олені)")
+                : t("Увімкнути зимовий настрій")
+            }
+            onClick={toggleWinter}
+          >
+            <Snowflake size={13} />
+          </button>
+        </div>
       </div>
 
       {/* No AnimatePresence around this one. It switches once per launch, and
@@ -197,6 +243,7 @@ export default function App() {
                   onPicked={() => setOpen(null)}
                   project={project}
                   onProject={setProject}
+                  winter={winter}
                 />
               )}
               {screen === "search" && (

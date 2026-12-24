@@ -3,15 +3,31 @@ package store
 import (
 	"cmp"
 	"encoding/json"
+	"errors"
 	"slices"
 	"strings"
 	"time"
 )
 
+type Portrait struct {
+	About    string   `json:"about"`
+	Built    []string `json:"built"`
+	Building []string `json:"building"`
+	Reworked []string `json:"reworked"`
+}
+
+type Step struct {
+	Recording int64     `json:"recording"`
+	When      time.Time `json:"when"`
+	Note      string    `json:"note"`
+}
+
 // Kept is the model-maintained project document. The model mutates it by
 // operations against stable ids instead of rewriting it from scratch.
 type Kept struct {
 	Status    string    `json:"status"`
+	Portrait  *Portrait `json:"portrait,omitempty"`
+	Steps     []Step    `json:"steps,omitempty"`
 	Work      []Item    `json:"work"`
 	Decisions []Item    `json:"decisions"`
 	Questions []Item    `json:"questions"`
@@ -216,6 +232,63 @@ type Move struct {
 // Rename turns one stream's name into another's, merging them if both exist.
 type Rename struct{ From, To string }
 
+func (k *Kept) ApplyPortrait(p *Portrait, step string, from int64, when time.Time) {
+	if p != nil {
+		about := strings.TrimSpace(p.About)
+		built := capBullets(cleanBullets(p.Built), 12)
+		building := capBullets(cleanBullets(p.Building), 12)
+		reworked := capBullets(cleanBullets(p.Reworked), 8)
+		if about != "" || len(built) > 0 || len(building) > 0 || len(reworked) > 0 {
+			if k.Portrait == nil {
+				k.Portrait = &Portrait{Built: []string{}, Building: []string{}, Reworked: []string{}}
+			}
+			if about != "" {
+				k.Portrait.About = about
+			}
+			if len(built) > 0 {
+				k.Portrait.Built = built
+			}
+			if len(building) > 0 {
+				k.Portrait.Building = building
+			}
+			if len(reworked) > 0 {
+				k.Portrait.Reworked = reworked
+			}
+		}
+	}
+	if note := strings.TrimSpace(step); note != "" {
+		for i := range k.Steps {
+			if k.Steps[i].Recording == from {
+				k.Steps[i].When, k.Steps[i].Note = when, note
+				return
+			}
+		}
+		k.Steps = append(k.Steps, Step{Recording: from, When: when, Note: note})
+	}
+}
+
+func capBullets(in []string, limit int) []string {
+	if len(in) > limit {
+		return in[:limit]
+	}
+	return in
+}
+
+func cleanBullets(in []string) []string {
+	out := make([]string, 0, len(in))
+	seen := map[string]bool{}
+	for _, s := range in {
+		s = strings.Join(strings.Fields(s), " ")
+		key := strings.ToLower(s)
+		if s == "" || seen[key] {
+			continue
+		}
+		seen[key] = true
+		out = append(out, s)
+	}
+	return out
+}
+
 // Tidy applies a pass over the document and returns how many changes took. A
 // pinned line keeps its words and is never merged away; a decision is never
 // retired, only merged or moved.
@@ -244,7 +317,7 @@ func (k *Kept) Tidy(t Tidying) (changed int) {
 		}
 	}
 	for _, r := range t.Retire {
-		if it, kind := k.find(r.ID); it != nil && kind != "decision" && (it.State == "open") {
+		if it, kind := k.find(r.ID); it != nil && kind != "decision" && !it.Pinned && (it.State == "open") {
 			it.State = cmp.Or(r.State, "dropped")
 			changed++
 		}
@@ -299,6 +372,22 @@ func (k *Kept) Swap(from, to int64) {
 			k.Seen[i] = to
 		}
 	}
+	hasTo := false
+	for _, s := range k.Steps {
+		if s.Recording == to {
+			hasTo = true
+			break
+		}
+	}
+	if hasTo {
+		k.Steps = slices.DeleteFunc(k.Steps, func(s Step) bool { return s.Recording == from })
+	} else {
+		for i := range k.Steps {
+			if k.Steps[i].Recording == from {
+				k.Steps[i].Recording = to
+			}
+		}
+	}
 	for _, list := range []*[]Item{&k.Work, &k.Decisions, &k.Questions} {
 		for i := range *list {
 			if (*list)[i].From == from {
@@ -310,6 +399,7 @@ func (k *Kept) Swap(from, to int64) {
 
 func (k *Kept) Drop(meeting int64) (gone int) {
 	k.Seen = slices.DeleteFunc(k.Seen, func(id int64) bool { return id == meeting })
+	k.Steps = slices.DeleteFunc(k.Steps, func(s Step) bool { return s.Recording == meeting })
 	for _, kind := range []string{"work", "decision", "question"} {
 		list := k.list(kind)
 		before := len(*list)
@@ -364,6 +454,34 @@ func (d *DB) Tick(group int64, id int, done bool) error {
 		}
 	}
 	return nil
+}
+
+func (d *DB) SetItemsState(group int64, ids []int, state string) error {
+	if state != "open" && state != "done" && state != "dropped" {
+		return errors.New("invalid item state")
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	kept, err := d.Held(group)
+	if err != nil || kept == nil {
+		return err
+	}
+	wanted := make(map[int]bool, len(ids))
+	for _, id := range ids {
+		wanted[id] = true
+	}
+	changed := false
+	for i := range kept.Work {
+		if wanted[kept.Work[i].ID] {
+			kept.Work[i].State = state
+			changed = true
+		}
+	}
+	if !changed {
+		return nil
+	}
+	return d.Keep(group, kept)
 }
 
 // Known keeps the ids that name a line of the document, in order, once each.

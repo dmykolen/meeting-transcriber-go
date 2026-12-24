@@ -37,7 +37,8 @@ type Library struct {
 	dir  string
 	wake chan struct{}
 
-	locks sync.Map
+	locks  sync.Map
+	writes sync.Map
 
 	manual atomic.Bool
 

@@ -491,12 +491,25 @@ func (m *Meetings) RebuildProject(group int64) error {
 // PinItem is a person editing a line of the project document; from then on the
 // model may close it but never reword it.
 func (m *Meetings) PinItem(group int64, id int, text, owner, due string) error {
+	if m.lib != nil {
+		return m.lib.PinItem(group, id, text, owner, due)
+	}
 	return m.db.Pin(group, id, text, owner, due)
 }
 
 // TickItem ticks a line of the project document off, or puts it back.
 func (m *Meetings) TickItem(group int64, id int, done bool) error {
+	if m.lib != nil {
+		return m.lib.TickItem(group, id, done)
+	}
 	return m.db.Tick(group, id, done)
+}
+
+func (m *Meetings) SetItemsState(group int64, ids []int, state string) error {
+	if m.lib != nil {
+		return m.lib.SetItemsState(group, ids, state)
+	}
+	return m.db.SetItemsState(group, ids, state)
 }
 
 // Span returns recent recordings for the timeline.
@@ -520,6 +533,8 @@ func (m *Meetings) Loose() (int, error) { return m.db.Loose() }
 
 // Paint sets or clears a group's explicit colour.
 func (m *Meetings) Paint(id int64, colour string) error { return m.db.Paint(id, colour) }
+
+func (m *Meetings) PinGroup(id int64, pinned bool) error { return m.db.PinGroup(id, pinned) }
 
 // RenameGroup renames a group.
 func (m *Meetings) RenameGroup(id int64, name string) error { return m.db.RenameGroup(id, name) }

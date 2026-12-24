@@ -303,7 +303,7 @@ export type Source = {
   start: number
   finish: number
 }
-export type Group = { id: number; name: string; count: number; colour: string }
+export type Group = { id: number; name: string; count: number; colour: string; pinned?: boolean }
 
 /** One recording as the timeline draws it — no transcript, no summary. */
 export type Mark = {
@@ -340,6 +340,19 @@ export type Face = {
   last: string
 }
 
+export type Portrait = {
+  about: string
+  built: string[]
+  building: string[]
+  reworked: string[]
+}
+
+export type Step = {
+  recording: number
+  when: string
+  note: string
+}
+
 export type Standing = {
   meetings: number
   hours: number
@@ -357,6 +370,9 @@ export type Standing = {
   missing: number
   /** The picture written from the document; null until a rebuild makes one. */
   brief: Brief | null
+  portrait: Portrait | null
+  steps: Step[]
+  seen: number[]
   /** What the meetings were about, by how many of them had it. */
   topics: { topic: string; count: number; last: string }[]
   /** Topics that shared meetings, and how many. */
